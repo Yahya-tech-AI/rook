@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 168" width="680" height="168" role="img" aria-label="Rook logo with tagline for dark backgrounds">
+  <title>Rook lockup for dark backgrounds</title>
+  <g transform="translate(24 24) scale(0.9375)">
+    <rect x="3" y="3" width="122" height="122" rx="28" fill="#0F1B17"/>
+    <rect x="3.75" y="3.75" width="120.5" height="120.5" rx="27.25" fill="none" stroke="#2B3D36" stroke-width="1.5"/>
+    <g fill="#F4EFE6">
+      <rect x="33" y="24" width="14" height="22" rx="2"/>
+      <rect x="57" y="24" width="14" height="22" rx="2"/>
+      <rect x="81" y="24" width="14" height="22" rx="2"/>
+      <rect x="42" y="40" width="44" height="22" rx="4"/>
+      <rect x="36" y="54" width="56" height="44" rx="7"/>
+      <rect x="28" y="92" width="72" height="14" rx="5"/>
+    </g>
+    <path d="M48 67 L60 77 L48 87" fill="none" stroke="#0F1B17" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="65" y="82" width="15" height="6.5" rx="3.25" fill="#FF7A59"/>
+  </g>
+  <text x="168" y="97" font-family="Georgia, 'Times New Roman', 'DejaVu Serif', serif" font-size="88" font-weight="700" letter-spacing="-3.5" fill="#F4EFE6">Rook</text>
+  <text x="174" y="132" font-family="ui-monospace, 'Cascadia Code', 'SFMono-Regular', Consolas, monospace" font-size="17" letter-spacing="1.2" fill="#93A39C">YOUR COMMAND LINE, HANDLED.</text>
+</svg>

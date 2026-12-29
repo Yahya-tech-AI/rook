@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rook — Download and install</title>
+  <meta name="description" content="Rook is an agent in your terminal. Download the installer for Windows, macOS, or Linux. Use it offline with a local model or online with a hosted model.">
+  <meta name="theme-color" content="#0F1B17">
+  <meta property="og:title" content="Rook — Your command line, handled.">
+  <meta property="og:description" content="An agent in your terminal. Offline or online. Download for Windows, macOS, or Linux.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/banner.svg">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <nav aria-label="Main">
+      <a class="brand" href="#top" aria-label="Rook home">
+        <img src="assets/logo-mark.svg" width="34" height="34" alt="">
+        <span>Rook</span>
+      </a>
+      <div class="nav-links">
+        <a href="#install">Download</a>
+        <a href="#modes">Offline &amp; online</a>
+      </div>
+    </nav>
+
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Rook 0.1.0 <span class="sep">·</span> Windows, macOS, Linux</p>
+        <h1>Your command line, <em>handled.</em></h1>
+        <p class="lead">Rook is an agent in your terminal. Give it a task in plain words. It reads your project, edits files, runs checks, and asks before it changes anything. Use it offline or online.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="downloads/rook-0.1.0-windows.zip" download>
+            <span class="btn-icon" aria-hidden="true">↓</span>
+            <span>Download for Windows<small>Windows 10 / 11 · ZIP</small></span>
+          </a>
+          <a class="btn ghost" href="downloads/rook-0.1.0-macos-linux.tar.gz" download>
+            <span class="btn-icon" aria-hidden="true">↓</span>
+            <span>Download for macOS / Linux<small>macOS / Linux · TAR.GZ</small></span>
+          </a>
+        </div>
+        <p class="fine">Requires Node.js 20 or newer. No npm install. No admin rights.</p>
+      </div>
+
+      <div class="hero-art">
+        <div class="term" aria-label="Example Rook session">
+          <div class="term-bar">
+            <span class="term-dot" style="background:#FF7A59"></span>
+            <span class="term-dot" style="background:#F2C94C;opacity:.85"></span>
+            <span class="term-dot" style="background:#7FE0C4;opacity:.85"></span>
+            <span class="term-title">rook — workspace</span>
+          </div>
+          <div class="term-body">
+            <div><span class="c-mint">$</span> rook "add a health check"</div>
+            <div class="gap"></div>
+            <div><span class="c-coral">›</span> <span class="c-mint">read_file</span> <span class="c-mist">src/server.js</span></div>
+            <div><span class="c-coral">›</span> <span class="c-mint">replace_in_file</span> <span class="c-mist">src/server.js</span></div>
+            <div><span class="c-mint">✓</span> done — 1 file changed, 1 check passed</div>
+          </div>
+          <div class="term-foot">
+            <span class="pill"><i></i>offline · qwen3:4b</span>
+            <span class="pill coral"><i></i>online · ARK_API_KEY</span>
+          </div>
+        </div>
+        <div class="term-caption">
+          <span>Ask first. Then act.</span>
+          <span>Rook 0.1.0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section class="section features" aria-label="What Rook does">
+    <div class="wrap feature-grid">
+      <article class="feature">
+        <div class="feature-meta"><span class="num">01</span><span>Local</span></div>
+        <h2>Offline when you need it.</h2>
+        <p>Rook talks to a local model through Ollama. No cloud key, no account, and no internet after the model is downloaded.</p>
+      </article>
+      <article class="feature">
+        <div class="feature-meta"><span class="num">02</span><span>Cloud</span></div>
+        <h2>Online when you want it.</h2>
+        <p>Use BytePlus ModelArk or any OpenAI-compatible API. Rook picks online mode when an online key is set.</p>
+      </article>
+      <article class="feature">
+        <div class="feature-meta"><span class="num">03</span><span>Approval</span></div>
+        <h2>It asks before it acts.</h2>
+        <p>File writes and shell commands need your yes. Add <code>--yes</code> only when you mean it.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section tint" id="install">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Install</p>
+        <h2 class="section-title">Install Rook in a few minutes.</h2>
+        <p class="section-desc">Pick your system. The installer copies Rook into your user folder, adds a <code>rook</code> command, and runs a quick version check. Node.js is the only prerequisite.</p>
+      </div>
+
+      <div class="install-grid">
+        <article class="platform-card" id="windows">
+          <div class="platform-top">
+            <div>
+              <p class="platform-label">Windows 10 / 11</p>
+              <h3>Download and run the installer</h3>
+            </div>
+            <a class="file-link" href="downloads/rook-0.1.0-windows.zip" download>Windows .zip ↓</a>
+          </div>
+          <ol class="steps">
+            <li>
+              <div><strong>Install Node.js 20 or newer.</strong> Download the LTS version from <a href="https://nodejs.org/" target="_blank" rel="noopener">nodejs.org</a>.</div>
+            </li>
+            <li>
+              <div><strong>Download and extract the zip.</strong> Open the <code>rook-0.1.0</code> folder.</div>
+            </li>
+            <li>
+              <div><strong>Double-click <code>install-windows.cmd</code>.</strong> The installer copies Rook to <code>%LOCALAPPDATA%\Programs\Rook</code> and adds it to your user PATH.</div>
+            </li>
+            <li>
+              <div><strong>Open a new terminal and run:</strong>
+                <pre><code>rook --offline</code></pre>
+              </div>
+            </li>
+          </ol>
+          <details class="fallback">
+            <summary>If Windows blocks the script</summary>
+            <p>Right-click the zip file, choose <strong>Properties</strong>, select <strong>Unblock</strong>, and extract it again. Or open PowerShell in the extracted folder and run:</p>
+            <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1</code></pre>
+          </details>
+        </article>
+
+        <article class="platform-card" id="macos-linux">
+          <div class="platform-top">
+            <div>
+              <p class="platform-label">macOS / Linux</p>
+              <h3>Download and run in Terminal</h3>
+            </div>
+            <a class="file-link" href="downloads/rook-0.1.0-macos-linux.tar.gz" download>macOS / Linux .tar.gz ↓</a>
+          </div>
+          <ol class="steps">
+            <li>
+              <div><strong>Install Node.js 20 or newer.</strong> Download the LTS version from <a href="https://nodejs.org/" target="_blank" rel="noopener">nodejs.org</a>.</div>
+            </li>
+            <li>
+              <div><strong>Download the archive and run these commands in Terminal:</strong>
+                <pre><code>tar -xzf ~/Downloads/rook-0.1.0-macos-linux.tar.gz
+cd rook-0.1.0
+sh install.sh</code></pre>
+              </div>
+            </li>
+            <li>
+              <div><strong>Open a new terminal and run:</strong>
+                <pre><code>rook --offline</code></pre>
+              </div>
+            </li>
+          </ol>
+          <p class="install-path">Installs to <code>~/.local/share/rook</code> and creates <code>~/.local/bin/rook</code>. If <code>~/.local/bin</code> is not on your PATH, the installer adds it to your shell profile.</p>
+        </article>
+      </div>
+
+      <p class="install-note">Both installers need no admin rights and do not install Node.js. If Node.js is missing or older than 20, the installer stops and tells you what to do.</p>
+    </div>
+  </section>
+
+  <section class="section dark" id="modes">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Offline or online</p>
+        <h2 class="section-title">One agent. Two ways to think.</h2>
+        <p class="section-desc">Start with a local model when you want privacy and no network. Switch to a cloud model when you want more reach. Pick a mode at launch, or use <code>/mode</code> inside a session.</p>
+      </div>
+
+      <div class="mode-grid">
+        <article class="mode-card">
+          <div class="mode-head">
+            <span class="pill"><i></i>Offline</span>
+            <span class="mode-arrow">Local model</span>
+          </div>
+          <h3>Your laptop does the work.</h3>
+          <p>Rook talks to a local model through Ollama at <code>127.0.0.1:11434</code>. Pull one model while you have internet. After that, tasks run offline.</p>
+          <pre><code><span class="prompt">$</span> ollama pull qwen3:4b
+<span class="prompt">$</span> rook --offline</code></pre>
+          <p class="mode-note">Offline mode sends nothing to a cloud provider. Install Ollama from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a>.</p>
+        </article>
+
+        <article class="mode-card">
+          <div class="mode-head">
+            <span class="pill coral"><i></i>Online</span>
+            <span class="mode-arrow">Cloud model</span>
+          </div>
+          <h3>More reach when you need it.</h3>
+          <p>Set an API key for BytePlus ModelArk, or point Rook at any OpenAI-compatible API. Rook selects online mode automatically when a key exists.</p>
+          <pre><code><span class="prompt">$</span> export ARK_API_KEY="your-key"
+<span class="prompt">$</span> rook --online</code></pre>
+          <p class="mode-note">On Windows PowerShell, use <code>$env:ARK_API_KEY = "your-key"</code>. Online mode sends your prompts, and any file contents the model reads, to your provider. Change models and endpoints in <code>~/.rook/config.json</code>.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap footer-row">
+    <a class="footer-brand" href="#top" aria-label="Rook home">
+      <img src="assets/logo-mark.svg" width="30" height="30" alt="">
+      <span>Rook</span>
+    </a>
+    <p class="footer-tag">Your command line, handled.</p>
+    <p class="footer-meta">v0.1.0 · <a href="#install">Download</a> · <a href="#modes">Offline &amp; online</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

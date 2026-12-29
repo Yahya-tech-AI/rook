@@ -1,0 +1,33 @@
+{
+  "name": "rook-agent",
+  "version": "0.1.0",
+  "description": "Rook — an agentic terminal coding assistant that works offline and online.",
+  "type": "module",
+  "bin": {
+    "rook": "bin/rook.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "brand",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node bin/rook.js",
+    "build:installers": "node scripts/build-installers.mjs",
+    "test": "node --test",
+    "check": "node --check bin/rook.js && node --check src/cli.js && node --check src/agent.js && node --check src/tools.js && node --check src/providers.js && node --check src/protocol.js && node --check src/config.js && node --check src/prompt.js && node --check src/ui.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "agent",
+    "cli",
+    "terminal",
+    "offline",
+    "ollama",
+    "coding-assistant"
+  ],
+  "private": true
+}

@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Rook brand board: logo, color, typography, voice, and terminal UI.">
+  <title>Rook — Brand board</title>
+  <style>
+    :root {
+      --ink: #0F1B17;
+      --ink-deep: #0A1411;
+      --panel: #172823;
+      --panel-deep: #12201C;
+      --keyline: #2B3D36;
+      --parchment: #F4EFE6;
+      --paper: #FBF8F2;
+      --tint: #ECE5D9;
+      --coral: #FF7A59;
+      --mint: #7FE0C4;
+      --slate: #5C6B64;
+      --mist: #93A39C;
+      --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", "DejaVu Serif", serif;
+      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--parchment);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    img { max-width: 100%; }
+    code { font-family: var(--mono); font-size: .92em; }
+    .wrap { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+    .dark { background: var(--ink); color: var(--parchment); }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 28px 0 96px;
+      color: var(--parchment);
+      background:
+        radial-gradient(58% 70% at 82% 30%, rgba(255, 122, 89, .18) 0%, rgba(255, 122, 89, .04) 48%, rgba(255, 122, 89, 0) 72%),
+        linear-gradient(rgba(244, 239, 230, .04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(244, 239, 230, .04) 1px, transparent 1px),
+        var(--ink);
+      background-size: auto, 40px 40px, 40px 40px, auto;
+    }
+    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-bottom: 64px; position: relative; z-index: 1; }
+    .mini-brand { display: flex; align-items: center; gap: 12px; font-family: var(--serif); font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+    .mini-brand img { display: block; }
+    .hero-tag { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--mist); }
+    .hero-grid { display: grid; grid-template-columns: 1.06fr .94fr; gap: 64px; align-items: center; position: relative; z-index: 1; }
+    .hero-grid > *, .idea-grid > *, .color-foot > *, .voice-grid > *, .copy-grid > *, .closing > *, .logo-stage > * { min-width: 0; }
+    .hero-lockup { display: block; width: min(100%, 470px); height: auto; margin: 0 0 30px -8px; }
+    h1 { margin: 0 0 24px; font-family: var(--serif); font-size: clamp(58px, 7.4vw, 98px); font-weight: 700; line-height: .95; letter-spacing: -.045em; }
+    h1 em { color: var(--coral); font-style: italic; }
+    .hero-lead { max-width: 520px; margin: 0 0 30px; color: #C9D4CF; font-size: 18.5px; line-height: 1.58; }
+    .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+    .chip { padding: 7px 14px; border: 1px solid var(--keyline); border-radius: 999px; color: var(--mist); font-family: var(--mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+    .chip b { color: var(--mint); font-weight: 500; }
+
+    .term { overflow: hidden; border: 1px solid var(--keyline); border-radius: 18px; background: var(--panel); box-shadow: 0 32px 80px rgba(0, 0, 0, .38); }
+    .term-bar { position: relative; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-bottom: 1px solid var(--keyline); background: var(--panel-deep); }
+    .term-dot { width: 11px; height: 11px; border-radius: 50%; }
+    .term-title { position: absolute; left: 50%; transform: translateX(-50%); color: var(--mist); font-family: var(--mono); font-size: 12px; letter-spacing: .02em; white-space: nowrap; }
+    .term-body { overflow-x: auto; padding: 24px 24px 20px; font-family: var(--mono); font-size: 14px; line-height: 1.95; white-space: nowrap; color: var(--parchment); }
+    .term-body .gap { height: 8px; }
+    .c-coral { color: var(--coral); }
+    .c-mint { color: var(--mint); }
+    .c-mist { color: var(--mist); }
+    .c-dim { color: #6D8179; }
+    .term-foot { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 20px 20px; border-top: 1px solid var(--keyline); }
+    .pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border: 1px solid var(--keyline); border-radius: 999px; background: var(--ink); color: var(--mist); font-family: var(--mono); font-size: 11.5px; letter-spacing: .03em; }
+    .pill i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+    .term-caption { display: flex; justify-content: space-between; gap: 16px; margin-top: 16px; padding: 0 4px; color: var(--mist); font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+
+    /* Sections */
+    .section { padding: 96px 0; }
+    .section.tint { background: var(--tint); }
+    .section-head { display: grid; grid-template-columns: 190px 1fr; gap: 36px; margin-bottom: 48px; }
+    .section-num { padding-top: 9px; color: var(--slate); font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+    .dark .section-num { color: var(--coral); }
+    .section-title { margin: 0 0 14px; font-family: var(--serif); font-size: clamp(34px, 4.2vw, 52px); font-weight: 700; line-height: 1.05; letter-spacing: -.03em; }
+    .section-desc { max-width: 690px; margin: 0; color: var(--slate); font-size: 17.5px; line-height: 1.62; }
+    .dark .section-desc { color: var(--mist); }
+    .mini-label { margin: 0 0 12px; color: var(--slate); font-family: var(--mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; }
+    .dark .mini-label { color: var(--coral); }
+
+    /* 01 Idea */
+    .idea-grid { display: grid; grid-template-columns: 1.04fr .96fr; gap: 64px; align-items: start; }
+    .big-quote { margin: 0 0 26px; font-family: var(--serif); font-size: clamp(28px, 3.1vw, 40px); font-weight: 700; line-height: 1.14; letter-spacing: -.025em; }
+    .idea-grid p { margin: 0 0 18px; color: #34433D; font-size: 16.5px; line-height: 1.66; }
+    .idea-grid p.big-quote { color: var(--ink); }
+    .essence { display: flex; align-items: baseline; gap: 14px; margin-top: 30px; padding-top: 22px; border-top: 1px solid rgba(15, 27, 23, .16); }
+    .essence span { color: var(--slate); font-family: var(--mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; }
+    .essence strong { font-family: var(--serif); font-size: 27px; font-weight: 700; letter-spacing: -.02em; }
+    .traits { display: grid; gap: 14px; }
+    .trait { display: grid; grid-template-columns: 36px 1fr; gap: 16px; padding: 22px; border: 1px solid rgba(15, 27, 23, .14); border-radius: 16px; background: var(--paper); }
+    .trait .n { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--ink); color: var(--coral); font-family: var(--mono); font-size: 12px; }
+    .trait h3 { margin: 1px 0 4px; font-family: var(--serif); font-size: 22px; font-weight: 700; letter-spacing: -.015em; }
+    .trait p { margin: 0; color: var(--slate); font-size: 14.5px; line-height: 1.55; }
+
+    /* 02 Logo */
+    .logo-stage { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    .logo-card { display: flex; flex-direction: column; justify-content: space-between; min-height: 238px; padding: 24px; border-radius: 18px; }
+    .logo-card .tag { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+    .logo-card img { display: block; width: 100%; height: auto; margin: auto 0; }
+    .logo-card.dark-card { border: 1px solid var(--keyline); background: var(--panel-deep); }
+    .logo-card.dark-card .tag { color: var(--mist); }
+    .logo-card.light-card { background: var(--parchment); }
+    .logo-card.light-card .tag { color: var(--slate); }
+    .mark-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-bottom: 20px; }
+    .mark-item { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; min-height: 164px; padding: 22px 12px 16px; border: 1px solid var(--keyline); border-radius: 16px; background: var(--panel-deep); }
+    .mark-item img { display: block; }
+    .mark-item .size { color: var(--mist); font-family: var(--mono); font-size: 11px; letter-spacing: .06em; }
+    .mark-item.wordmark { grid-column: span 2; justify-content: center; }
+    .mark-item.wordmark img { width: 100%; max-width: 230px; height: auto; }
+    .logo-notes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .note-card { padding: 20px; border: 1px solid var(--keyline); border-radius: 16px; background: var(--panel); }
+    .note-card h3 { margin: 0 0 6px; color: var(--coral); font-family: var(--mono); font-size: 11.5px; font-weight: 500; letter-spacing: .09em; text-transform: uppercase; }
+    .note-card p { margin: 0; color: #C9D4CF; font-size: 14px; line-height: 1.55; }
+
+    /* 03 Color */
+    .palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .swatch { overflow: hidden; border: 1px solid rgba(15, 27, 23, .12); border-radius: 16px; background: var(--paper); }
+    .swatch.wide { grid-column: span 2; }
+    .swatch-color { display: flex; align-items: flex-end; min-height: 128px; padding: 16px 18px; font-family: var(--mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; }
+    .swatch-meta { padding: 15px 18px 17px; }
+    .swatch-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+    .swatch-name { font-family: var(--serif); font-size: 20px; font-weight: 700; letter-spacing: -.015em; }
+    .swatch-row code { color: var(--slate); font-size: 12px; }
+    .swatch-meta p { margin: 0; color: var(--slate); font-size: 13.5px; line-height: 1.5; }
+    .color-foot { display: grid; grid-template-columns: 1.05fr .95fr; gap: 44px; margin-top: 40px; align-items: start; }
+    .ratio-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .ratio-head strong { font-family: var(--serif); font-size: 26px; letter-spacing: -.02em; }
+    .ratio-head span { color: var(--slate); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    .ratio-bar { display: flex; overflow: hidden; height: 46px; border-radius: 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .03em; }
+    .ratio-bar span { display: flex; align-items: center; padding: 0 14px; white-space: nowrap; }
+    .ratio-base { width: 60%; background: var(--ink); color: var(--parchment); }
+    .ratio-type { width: 30%; background: #D9D0C0; color: var(--ink); }
+    .ratio-accent { width: 10%; background: var(--coral); color: var(--ink); justify-content: center; padding: 0 !important; }
+    .color-foot p { margin: 14px 0 0; color: var(--slate); font-size: 14.5px; line-height: 1.6; }
+    .contrast-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid rgba(15, 27, 23, .14); }
+    .contrast-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(15, 27, 23, .12); color: #34433D; font-size: 14px; }
+    .contrast-list b { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    .contrast-list .no { color: var(--slate); }
+
+    /* 04 Type */
+    .type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .type-card { display: flex; flex-direction: column; justify-content: space-between; min-height: 390px; padding: 28px; border: 1px solid rgba(15, 27, 23, .13); border-radius: 18px; background: var(--paper); }
+    .type-label { color: var(--slate); font-family: var(--mono); font-size: 11px; letter-spacing: .11em; text-transform: uppercase; }
+    .spec { margin: 30px 0 24px; font-size: 108px; line-height: .92; letter-spacing: -.05em; }
+    .spec-serif { font-family: var(--serif); font-weight: 700; }
+    .spec-sans { font-family: var(--sans); font-weight: 650; letter-spacing: -.045em; }
+    .spec-mono { font-family: var(--mono); font-weight: 500; letter-spacing: -.06em; }
+    .type-card h3 { margin: 0 0 8px; font-family: var(--serif); font-size: 25px; line-height: 1.15; letter-spacing: -.02em; }
+    .type-card h3.serif-sample { font-family: var(--serif); }
+    .type-card h3.mono-sample { font-family: var(--mono); font-size: 19px; line-height: 1.45; letter-spacing: -.02em; }
+    .type-card p { margin: 0 0 22px; color: var(--slate); font-size: 14.5px; line-height: 1.6; }
+    .stack { margin-top: auto; padding-top: 16px; border-top: 1px solid rgba(15, 27, 23, .13); color: var(--slate); font-family: var(--mono); font-size: 11.5px; line-height: 1.6; }
+    .type-rules { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 26px 0 0; padding: 0; list-style: none; color: #34433D; font-size: 14.5px; }
+    .type-rules li { display: flex; align-items: baseline; gap: 9px; }
+    .type-rules li::before { content: "›"; color: var(--slate); font-family: var(--mono); }
+
+    /* 05 Voice */
+    .voice-grid { display: grid; grid-template-columns: 1.02fr .98fr; gap: 56px; align-items: start; margin-bottom: 44px; }
+    .principles { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; counter-reset: principle; border-top: 1px solid rgba(244, 239, 230, .13); }
+    .principles li { display: grid; grid-template-columns: 42px 1fr; gap: 14px; padding: 17px 0; border-bottom: 1px solid rgba(244, 239, 230, .13); counter-increment: principle; }
+    .principles li::before { content: "0" counter(principle); color: var(--coral); font-family: var(--mono); font-size: 12px; padding-top: 5px; }
+    .principles strong { display: block; margin-bottom: 2px; font-family: var(--serif); font-size: 22px; letter-spacing: -.015em; }
+    .principles span { display: block; color: var(--mist); font-size: 14.5px; line-height: 1.55; }
+    .voice-card { padding: 30px; border: 1px solid var(--keyline); border-radius: 18px; background: var(--panel); }
+    .voice-big { margin: 0 0 20px; font-family: var(--serif); font-size: clamp(34px, 3.9vw, 48px); font-weight: 700; line-height: 1.02; letter-spacing: -.035em; }
+    .voice-big em { color: var(--coral); font-style: italic; }
+    .voice-card p:last-child { margin: 0; color: #C9D4CF; font-size: 15px; line-height: 1.62; }
+    .say-wrap { overflow-x: auto; border: 1px solid var(--keyline); border-radius: 18px; background: var(--panel-deep); }
+    .say-table { width: 100%; min-width: 660px; border-collapse: collapse; text-align: left; }
+    .say-table th { padding: 18px 24px; border-bottom: 1px solid var(--keyline); font-family: var(--mono); font-size: 11.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+    .say-table th:first-child { color: var(--mint); }
+    .say-table th:last-child { color: var(--coral); }
+    .say-table td { padding: 17px 24px; border-bottom: 1px solid rgba(244, 239, 230, .1); vertical-align: top; font-size: 15px; line-height: 1.55; }
+    .say-table tr:last-child td { border-bottom: 0; }
+    .say-table td:first-child { width: 52%; color: var(--parchment); }
+    .say-table td:last-child { color: var(--mist); }
+    .say-table .dont { text-decoration: none; }
+
+    /* 06 Terminal copy */
+    .copy-grid { display: grid; grid-template-columns: 1.08fr .92fr; gap: 52px; align-items: start; }
+    .copy-notes { display: grid; gap: 14px; }
+    .copy-note { display: grid; grid-template-columns: 36px 1fr; gap: 14px; padding: 20px 22px; border: 1px solid rgba(15, 27, 23, .13); border-radius: 16px; background: var(--paper); }
+    .copy-note .n { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--ink); color: var(--coral); font-family: var(--mono); font-size: 12px; }
+    .copy-note h3 { margin: 1px 0 4px; font-family: var(--serif); font-size: 21px; letter-spacing: -.015em; }
+    .copy-note p { margin: 0; color: var(--slate); font-size: 14.5px; line-height: 1.55; }
+    .microcopy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 36px; }
+    .micro { padding: 20px 22px; border: 1px solid rgba(15, 27, 23, .13); border-radius: 16px; background: var(--paper); }
+    .micro .mini-label { margin-bottom: 8px; color: var(--slate); }
+    .micro p { margin: 0; font-family: var(--mono); font-size: 13px; line-height: 1.65; color: #34433D; }
+
+    /* 07 Assets */
+    .assets { overflow: hidden; border: 1px solid rgba(15, 27, 23, .14); border-radius: 18px; background: var(--paper); }
+    .asset-row { display: grid; grid-template-columns: 310px 1fr; gap: 24px; padding: 18px 24px; border-bottom: 1px solid rgba(15, 27, 23, .11); align-items: baseline; }
+    .asset-row:last-child { border-bottom: 0; }
+    .asset-row code { color: var(--ink); font-size: 13px; }
+    .asset-row span { color: var(--slate); font-size: 14.5px; line-height: 1.5; }
+    .closing { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: end; margin-top: 44px; }
+    .closing blockquote { margin: 0; font-family: var(--serif); font-size: clamp(30px, 3.6vw, 44px); font-weight: 700; line-height: 1.08; letter-spacing: -.03em; }
+    .closing blockquote em { font-style: italic; }
+    .closing p { margin: 0; color: var(--slate); font-size: 15.5px; line-height: 1.62; }
+
+    /* Footer */
+    footer { padding: 38px 0; background: var(--ink-deep); color: var(--mist); }
+    .footer-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+    .footer-brand { display: flex; align-items: center; gap: 12px; color: var(--parchment); font-family: var(--serif); font-size: 22px; font-weight: 700; }
+    .footer-brand img { display: block; }
+    .footer-note { font-family: var(--mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; }
+
+    @media (max-width: 960px) {
+      .hero-grid, .idea-grid, .voice-grid, .color-foot, .copy-grid, .closing { grid-template-columns: 1fr; gap: 40px; }
+      .section-head { grid-template-columns: 1fr; gap: 10px; margin-bottom: 36px; }
+      .section-num { padding-top: 0; }
+      .logo-notes { grid-template-columns: repeat(2, 1fr); }
+      .type-grid { grid-template-columns: 1fr; }
+      .type-card { min-height: 0; }
+      .palette { grid-template-columns: repeat(2, 1fr); }
+      .swatch.wide { grid-column: span 2; }
+      .mark-strip { grid-template-columns: repeat(4, 1fr); }
+      .mark-item.wordmark { grid-column: span 4; min-height: 120px; }
+      .microcopy { grid-template-columns: 1fr; }
+      .asset-row { grid-template-columns: 1fr; gap: 4px; }
+    }
+    @media (max-width: 640px) {
+      .wrap { width: min(1120px, calc(100% - 32px)); }
+      .hero { padding-bottom: 64px; }
+      .hero-top { padding-bottom: 40px; }
+      .hero-tag { display: none; }
+      .section { padding: 68px 0; }
+      .logo-stage { grid-template-columns: 1fr; }
+      .logo-notes { grid-template-columns: 1fr; }
+      .mark-strip { grid-template-columns: repeat(2, 1fr); }
+      .mark-item.wordmark { grid-column: span 2; }
+      .palette { grid-template-columns: 1fr; }
+      .swatch.wide { grid-column: auto; }
+      .swatch-color { min-height: 104px; }
+      .ratio-bar span { padding: 0 8px; font-size: 10px; }
+      .term-title { display: none; }
+      .term-body { overflow-x: hidden; padding: 20px 18px 16px; font-size: 12.5px; line-height: 1.9; white-space: normal; }
+      .term-body > div { white-space: pre-wrap; }
+      .term-caption { flex-direction: column; gap: 4px; }
+      .spec { font-size: 88px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="mini-brand">
+        <img src="logo-mark.svg" width="36" height="36" alt="">
+        <span>Rook</span>
+      </div>
+      <div class="hero-tag">Brand board · v0.1</div>
+    </div>
+    <div class="hero-grid">
+      <div>
+        <img class="hero-lockup" src="logo-lockup-on-dark.svg" alt="Rook — Your command line, handled.">
+        <h1>Quietly<br><em>capable.</em></h1>
+        <p class="hero-lead">An agent in your terminal. Offline or online. Rook reads your project, shows each step, and asks before it changes anything.</p>
+        <div class="chips">
+          <span class="chip"><b>Offline</b> local model</span>
+          <span class="chip"><b>Online</b> cloud model</span>
+          <span class="chip"><b>Ask</b> before it acts</span>
+        </div>
+      </div>
+      <div>
+        <div class="term" aria-label="Example Rook session">
+          <div class="term-bar">
+            <span class="term-dot" style="background:#FF7A59"></span>
+            <span class="term-dot" style="background:#F2C94C;opacity:.85"></span>
+            <span class="term-dot" style="background:#7FE0C4;opacity:.85"></span>
+            <span class="term-title">rook — workspace</span>
+          </div>
+          <div class="term-body">
+            <div><span class="c-mint">$</span> rook "add a health check"</div>
+            <div class="gap"></div>
+            <div><span class="c-coral">›</span> <span class="c-mint">read_file</span> <span class="c-mist">src/server.js</span></div>
+            <div><span class="c-coral">›</span> <span class="c-mint">replace_in_file</span> <span class="c-mist">src/server.js</span></div>
+            <div><span class="c-mint">✓</span> done — 1 file changed, 1 check passed</div>
+          </div>
+          <div class="term-foot">
+            <span class="pill"><i style="background:#7FE0C4"></i>offline · qwen3:4b</span>
+            <span class="pill"><i style="background:#FF7A59"></i>online · ARK_API_KEY</span>
+          </div>
+        </div>
+        <div class="term-caption">
+          <span>Ask first. Then act.</span>
+          <span>Rook 0.1.0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section class="section" id="idea">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-num">01 — Brand idea</div>
+        <div>
+          <h2 class="section-title">A steady piece on a busy board.</h2>
+          <p class="section-desc">Rook is not a hype machine. It is the calm colleague in the terminal: it looks, it acts, it reports. The name comes from the chess piece that guards the back rank — quiet, dependable, and always on the board.</p>
+        </div>
+      </div>
+      <div class="idea-grid">
+        <div>
+          <p class="big-quote">“A rook guards the back rank. Quiet, dependable, and always on the board.”</p>
+          <p>Developers come to Rook with a real task and a working folder. They stay because it shows its steps, asks before writes or commands, and does not pretend to know more than it does.</p>
+          <p>The logo turns the rook into a block-built tower and carves a terminal prompt into its body. The coral underscore is the cursor: old strategy, new command line.</p>
+          <div class="essence">
+            <span>Essence</span>
+            <strong>Quietly capable.</strong>
+          </div>
+        </div>
+        <div class="traits" aria-label="Brand personality">
+          <article class="trait">
+            <div class="n">01</div>
+            <div><h3>Steady</h3><p>No panic, no overselling. A finished task gets a clear sentence, not a party.</p></div>
+          </article>
+          <article class="trait">
+            <div class="n">02</div>
+            <div><h3>Direct</h3><p>Lead with the result. Short sentences. Active voice. The work speaks first.</p></div>
+          </article>
+          <article class="trait">
+            <div class="n">03</div>
+            <div><h3>Resourceful</h3><p>Reads the file, checks the command, then acts. Local when possible, cloud when useful.</p></div>
+          </article>
+          <article class="trait">
+            <div class="n">04</div>
+            <div><h3>Candid</h3><p>Says what failed and what is unverified. Never implies a check ran when it did not.</p></div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section dark" id="logo">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-num">02 — Logo system</div>
+        <div>
+          <h2 class="section-title">A tower with a prompt inside.</h2>
+          <p class="section-desc">The mark is a chess rook built from simple blocks. A terminal prompt is cut into the tower in Ink, with a Signal Coral cursor. The wordmark is a bold serif with tight tracking; the tagline sits below in small mono.</p>
+        </div>
+      </div>
+
+      <div class="logo-stage">
+        <div class="logo-card dark-card">
+          <span class="tag">On dark · primary lockup</span>
+          <img src="logo-lockup-on-dark.svg" alt="Rook lockup for dark backgrounds">
+        </div>
+        <div class="logo-card light-card">
+          <span class="tag">On light · primary lockup</span>
+          <img src="logo-lockup-on-light.svg" alt="Rook lockup for light backgrounds">
+        </div>
+      </div>
+
+      <div class="mark-strip">
+        <div class="mark-item"><img src="logo-mark.svg" width="96" height="96" alt="Rook mark at 96 pixels"><span class="size">96 px</span></div>
+        <div class="mark-item"><img src="logo-mark.svg" width="56" height="56" alt="Rook mark at 56 pixels"><span class="size">56 px</span></div>
+        <div class="mark-item"><img src="logo-mark.svg" width="32" height="32" alt="Rook mark at 32 pixels"><span class="size">32 px</span></div>
+        <div class="mark-item"><img src="logo-mark.svg" width="24" height="24" alt="Rook mark at 24 pixels"><span class="size">24 px · minimum</span></div>
+        <div class="mark-item wordmark"><img src="logo-wordmark-on-dark.svg" alt="Rook wordmark"><span class="size">Wordmark</span></div>
+      </div>
+
+      <div class="logo-notes">
+        <div class="note-card"><h3>Clear space</h3><p>Keep at least 25% of the mark width clear on every side. For the lockup, keep one crenellation height.</p></div>
+        <div class="note-card"><h3>Minimum size</h3><p>Mark: 24 px on screen. Lockup: 240 px wide. Below that, use the mark alone.</p></div>
+        <div class="note-card"><h3>Color</h3><p>Always keep the Ink tile, Parchment rook, and Coral cursor. Use the on-dark or on-light files.</p></div>
+        <div class="note-card"><h3>Never</h3><p>Do not stretch, rotate, recolor, add glow, or set the name in all caps. The logo is already finished.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="color">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-num">03 — Color</div>
+        <div>
+          <h2 class="section-title">Deep ink. Warm paper. One sharp signal.</h2>
+          <p class="section-desc">Rook pairs green-black ink and warm parchment with Signal Coral. The palette is made for long sessions: calm surfaces, clear type, and one accent that marks the active step.</p>
+        </div>
+      </div>
+
+      <div class="palette">
+        <article class="swatch wide">
+          <div class="swatch-color" style="background:#0F1B17;color:#F4EFE6">Rook Ink</div>
+          <div class="swatch-meta"><div class="swatch-row"><span class="swatch-name">Rook Ink</span><code>#0F1B17</code></div><p>Primary dark background. Primary text on light. The color of the logo tile and the terminal banner.</p></div>
+        </article>
+        <article class="swatch">
+          <div class="swatch-color" style="background:#172823;color:#93A39C">Board Panel</div>
+          <div class="swatch-meta"><div class="swatch-row"><span class="swatch-name">Board Panel</span><code>#172823</code></div><p>Raised dark surfaces, cards, terminal windows.</p></div>
+        </article>
+        <article class="swatch">
+          <div class="swatch-color" style="background:#F4EFE6;color:#5C6B64;border-bottom:1px solid rgba(15,27,23,.08)">Parchment</div>
+          <div class="swatch-meta"><div class="swatch-row"><span class="swatch-name">Parchment</span><code>#F4EFE6</code></div><p>Primary light background. Primary text on dark.</p></div>
+        </article>
+        <article class="swatch">
+          <div class="swatch-color" style="background:#FF7A59;color:#0F1B17">Signal Coral</div>
+          <div class="swatch-meta"><div class="swatch-row"><span class="swatch-name">Signal Coral</span><code>#FF7A59</code></div><p>Brand accent, cursor, focus. Not for small body text on light.</p></div>
+        </article>
+        <article class="swatch">
+          <div class="swatch-color" style="background:#7FE0C4;color:#0F1B17">Mint</div>
+          <div class="swatch-meta"><div class="swatch-row"><span class="swatch-name">Mint</span><code>#7FE0C4</code></div><p>Tool steps and success accents on dark surfaces.</p></div>
+        </article>
+        <article class="swatch">
+          <div class="swatch-color" style="background:#5C6B64;color:#F4EFE6">Slate</div>
+          <div class="swatch-meta"><div class="swatch-row"><span class="swatch-name">Slate</span><code>#5C6B64</code></div><p>Secondary text and quiet labels on light surfaces.</p></div>
+        </article>
+        <article class="swatch">
+          <div class="swatch-color" style="background:#93A39C;color:#0F1B17">Mist</div>
+          <div class="swatch-meta"><div class="swatch-row"><span class="swatch-name">Mist</span><code>#93A39C</code></div><p>Secondary text and labels on dark surfaces.</p></div>
+        </article>
+      </div>
+
+      <div class="color-foot">
+        <div>
+          <div class="ratio-head"><strong>60 / 30 / 10</strong><span>Base · surface · signal</span></div>
+          <div class="ratio-bar" aria-label="Color usage ratio: 60 percent base, 30 percent type and surface, 10 percent accent">
+            <span class="ratio-base">60% Base</span>
+            <span class="ratio-type">30% Type + surface</span>
+            <span class="ratio-accent">10%</span>
+          </div>
+          <p>Signal Coral is the cursor, not the paragraph. On light surfaces use Ink or Slate for text and keep Coral for large graphics and accents. The terminal UI keeps body text in the user's own foreground color so it stays readable on dark and light themes.</p>
+        </div>
+        <div>
+          <p class="mini-label">Contrast notes · WCAG ratios</p>
+          <ul class="contrast-list">
+            <li><span>Parchment on Rook Ink</span><b>15.4 : 1</b></li>
+            <li><span>Signal Coral on Rook Ink</span><b>6.9 : 1</b></li>
+            <li><span>Mint on Rook Ink</span><b>11.2 : 1</b></li>
+            <li><span>Mist on Rook Ink</span><b>6.7 : 1</b></li>
+            <li><span>Slate on Parchment</span><b>4.9 : 1</b></li>
+            <li class="no"><span>Signal Coral on Parchment — accent only</span><b>2.2 : 1</b></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tint" id="type">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-num">04 — Typography</div>
+        <div>
+          <h2 class="section-title">Serif for thought. Mono for action.</h2>
+          <p class="section-desc">Three system font stacks keep Rook fast and fully offline. No web fonts, no loading states. The serif gives Rook its calm, strategic voice. The sans carries the reading. The mono carries the work.</p>
+        </div>
+      </div>
+
+      <div class="type-grid">
+        <article class="type-card">
+          <div>
+            <div class="type-label">Display serif</div>
+            <div class="spec spec-serif" aria-hidden="true">Aa</div>
+            <h3>Quietly capable.</h3>
+            <p>Headlines, pull quotes, and the wordmark. Set in sentence case with tight tracking. One weight: bold.</p>
+          </div>
+          <div class="stack">Georgia · Iowan Old Style<br>Palatino Linotype · Times New Roman · serif</div>
+        </article>
+        <article class="type-card">
+          <div>
+            <div class="type-label">Interface sans</div>
+            <div class="spec spec-sans" aria-hidden="true">Aa</div>
+            <h3 class="serif-sample">Your command line, handled.</h3>
+            <p>Body copy, docs, and settings. Keep lines under 72 characters. Let white space do the work.</p>
+          </div>
+          <div class="stack">ui-sans-serif · system-ui<br>Segoe UI · Roboto · Helvetica · Arial</div>
+        </article>
+        <article class="type-card">
+          <div>
+            <div class="type-label">Terminal mono</div>
+            <div class="spec spec-mono" aria-hidden="true">A&gt;_</div>
+            <h3 class="mono-sample">&gt; rook "fix the test"</h3>
+            <p>Commands, code, status lines, and lockup taglines. Uppercase labels use 0.08em tracking.</p>
+          </div>
+          <div class="stack">ui-monospace · Cascadia Code<br>SFMono-Regular · Consolas · Liberation Mono</div>
+        </article>
+      </div>
+
+      <ul class="type-rules">
+        <li>Headlines use sentence case, never all caps.</li>
+        <li>Commands always stay in mono.</li>
+        <li>Two weights per stack at most.</li>
+        <li>No web fonts; Rook works offline.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section dark" id="voice">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-num">05 — Voice &amp; tone</div>
+        <div>
+          <h2 class="section-title">Calm, direct, quietly capable.</h2>
+          <p class="section-desc">Rook sounds like a calm, skilled colleague sitting next to you. It does not perform. It does the work, says what changed, and tells you when something is not verified.</p>
+        </div>
+      </div>
+
+      <div class="voice-grid">
+        <div>
+          <p class="mini-label">Four principles</p>
+          <ol class="principles">
+            <li><div><strong>Steady</strong><span>No panic, no hype. Routine work gets a clear sentence, not a party.</span></div></li>
+            <li><div><strong>Direct</strong><span>Lead with the result. Use short sentences and the active voice. Cut the warm-up.</span></div></li>
+            <li><div><strong>Plain</strong><span>Common words. Explain a term the first time the user needs it. No jargon as decoration.</span></div></li>
+            <li><div><strong>Candid</strong><span>Say what failed, what is untested, and what needs approval. Never imply a check ran when it did not.</span></div></li>
+          </ol>
+        </div>
+        <div class="voice-card">
+          <p class="mini-label">Voice in one line</p>
+          <p class="voice-big">Calm, direct,<br><em>quietly capable.</em></p>
+          <p>Rook says “Created <code>health.js</code>. One check passed.” It does not say “Woohoo! Your wish is my command.” It says “The test fails: expected 200, got 404.” It does not say “Oops! Something went wrong.”</p>
+        </div>
+      </div>
+
+      <div class="say-wrap">
+        <table class="say-table">
+          <thead>
+            <tr><th scope="col">Say this</th><th scope="col">Not that</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Created <code>health.js</code> and added a check. It passes.</td><td class="dont">Woohoo! 🎉 Your wish is my command!</td></tr>
+            <tr><td>The check fails. The route still returns 404.</td><td class="dont">Oops! Something went wrong, let me try some magic.</td></tr>
+            <tr><td>I did not change <code>app.js</code> because the edit was denied. Tell me how you want to continue.</td><td class="dont">You rejected my edit. I cannot help you.</td></tr>
+            <tr><td>Not verified on Windows.</td><td class="dont">It should totally work everywhere!</td></tr>
+            <tr><td>Offline mode. Rook talks only to your local model endpoint.</td><td class="dont">Welcome to the ultimate private AI revolution!</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="terminal">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-num">06 — In the terminal</div>
+        <div>
+          <h2 class="section-title">Short lines. Visible steps. No theater.</h2>
+          <p class="section-desc">The product is the loudest place for the brand. Rook shows one short reason before a tool, names each step, and keeps the final answer plain and copy-friendly.</p>
+        </div>
+      </div>
+
+      <div class="copy-grid">
+        <div class="term" aria-label="Example terminal session with tool steps and an answer">
+          <div class="term-bar">
+            <span class="term-dot" style="background:#FF7A59"></span>
+            <span class="term-dot" style="background:#F2C94C;opacity:.85"></span>
+            <span class="term-dot" style="background:#7FE0C4;opacity:.85"></span>
+            <span class="term-title">rook — ~/projects/shop-api</span>
+          </div>
+          <div class="term-body">
+            <div><span class="c-coral">›</span> summarize this project</div>
+            <div><span class="c-dim">· Look at the workspace first.</span></div>
+            <div><span class="c-coral">›</span> <span class="c-mint">list_files</span> <span class="c-mist">. (depth 2)</span></div>
+            <div>&nbsp;&nbsp;<span class="c-mint">✓</span> <span class="c-mist">14 entries in .</span></div>
+            <div><span class="c-dim">· Read the README for the project purpose.</span></div>
+            <div><span class="c-coral">›</span> <span class="c-mint">read_file</span> <span class="c-mist">README.md</span></div>
+            <div>&nbsp;&nbsp;<span class="c-mint">✓</span> <span class="c-mist">Read README.md (lines 1–48 of 48)</span></div>
+            <div class="gap"></div>
+            <div>Shop API is a small Node service.</div>
+            <div>It has two routes and one test file.</div>
+            <div>The README lists <code>npm test</code> as the check.</div>
+            <div>No check was run.</div>
+          </div>
+          <div class="term-foot">
+            <span class="pill"><i style="background:#7FE0C4"></i>offline · qwen3:4b</span>
+            <span class="pill"><i style="background:#FF7A59"></i>approval on</span>
+          </div>
+        </div>
+
+        <div class="copy-notes">
+          <article class="copy-note">
+            <div class="n">01</div>
+            <div><h3>Show one short reason.</h3><p>“Look at the workspace first.” A plan line says what happens next. It is not a diary.</p></div>
+          </article>
+          <article class="copy-note">
+            <div class="n">02</div>
+            <div><h3>Name the step and the result.</h3><p><code>read_file README.md</code> then “Read README.md (lines 1–48 of 48).” Nothing vague.</p></div>
+          </article>
+          <article class="copy-note">
+            <div class="n">03</div>
+            <div><h3>End with a plain answer.</h3><p>Lead with the result. State what was checked and what was not. Stop there.</p></div>
+          </article>
+        </div>
+      </div>
+
+      <div class="microcopy">
+        <div class="micro">
+          <p class="mini-label">Approval</p>
+          <p>Approve write_file?<br>Write src/health.js (24 lines, 612 bytes)<br><br>Allow? [y/N]</p>
+        </div>
+        <div class="micro">
+          <p class="mini-label">Boundary</p>
+          <p>Denied. Rook will not run it.<br><br>No online API key is set. Rook stays in offline mode.</p>
+        </div>
+        <div class="micro">
+          <p class="mini-label">Setup &amp; exit</p>
+          <p>Model "qwen3:4b" is not in the local list.<br>Run: ollama pull qwen3:4b<br><br>Session closed.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tint" id="assets">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-num">07 — Asset index</div>
+        <div>
+          <h2 class="section-title">Everything in one folder.</h2>
+          <p class="section-desc">Logos are SVG and stay sharp at any size. The brand board is one HTML file with no network dependencies. Open it in any browser, online or offline.</p>
+        </div>
+      </div>
+
+      <div class="assets">
+        <div class="asset-row"><code>brand/logo-mark.svg</code><span>The Rook tile. Use for icons, avatars, and small placements.</span></div>
+        <div class="asset-row"><code>brand/favicon.svg</code><span>Compact tab icon, built from the same mark.</span></div>
+        <div class="asset-row"><code>brand/logo-lockup-on-dark.svg</code><span>Primary lockup with tagline for dark backgrounds.</span></div>
+        <div class="asset-row"><code>brand/logo-lockup-on-light.svg</code><span>Primary lockup with tagline for light backgrounds.</span></div>
+        <div class="asset-row"><code>brand/logo-wordmark-on-dark.svg</code><span>Wordmark only, light text for dark backgrounds.</span></div>
+        <div class="asset-row"><code>brand/logo-wordmark-on-light.svg</code><span>Wordmark only, dark text for light backgrounds.</span></div>
+        <div class="asset-row"><code>brand/banner.svg</code><span>1200 × 630 README hero and social preview.</span></div>
+        <div class="asset-row"><code>brand/BRAND.md</code><span>Logo rules, palette, contrast checks, typography, and messaging.</span></div>
+        <div class="asset-row"><code>brand/TONE-OF-VOICE.md</code><span>Voice principles, journey examples, say/don't table, and copy bank.</span></div>
+        <div class="asset-row"><code>brand/brand-board.html</code><span>This visual overview.</span></div>
+      </div>
+
+      <div class="closing">
+        <blockquote>Your command line, <em>handled.</em></blockquote>
+        <p>Rook is the agent for the person who wants the work done, the steps visible, and the noise left out. Use the tagline as written. Keep the period. Let the work speak first.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap footer-row">
+    <div class="footer-brand">
+      <img src="logo-mark.svg" width="32" height="32" alt="">
+      <span>Rook</span>
+    </div>
+    <div class="footer-note">Your command line, handled. · Brand board v0.1</div>
+  </div>
+</footer>
+
+</body>
+</html>
