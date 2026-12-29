@@ -20,7 +20,7 @@ jobs:
           set -euo pipefail
           git clone --branch main --single-branch "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
           cd repo
-          cat .rook-import/part-* | tr -d '\n\r' | base64 -d | tar -xzf -
+          cat .rook-import/part-* | tr -d '\n\r' | base64 -d | tar -xJf -
           rm -rf .rook-import
           rm -f .github/workflows/import.yml
           rmdir .github/workflows .github 2>/dev/null || true
