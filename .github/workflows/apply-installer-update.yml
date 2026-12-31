@@ -26,25 +26,25 @@ jobs:
         run: |
           count=$(ls .rook-import/p-* 2>/dev/null | wc -l)
           echo "count=$count" >> "$GITHUB_OUTPUT"
-          echo "parts: $count/6"
+          echo "parts: $count/11"
       - name: Decode payload
-        if: steps.parts.outputs.count == '6'
+        if: steps.parts.outputs.count == '11'
         run: |
           cat .rook-import/p-* | tr -d '\n' | base64 -d > /tmp/payload.tar.xz
           xz -t /tmp/payload.tar.xz
           tar -xJf /tmp/payload.tar.xz
       - uses: actions/setup-node@v4
-        if: steps.parts.outputs.count == '6'
+        if: steps.parts.outputs.count == '11'
         with:
           node-version: '20'
       - name: Install NSIS
-        if: steps.parts.outputs.count == '6'
+        if: steps.parts.outputs.count == '11'
         run: sudo apt-get update && sudo apt-get install -y nsis
       - name: Build installers
-        if: steps.parts.outputs.count == '6'
+        if: steps.parts.outputs.count == '11'
         run: npm run build:installers && npm run check && npm test
       - name: Commit
-        if: steps.parts.outputs.count == '6'
+        if: steps.parts.outputs.count == '11'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
