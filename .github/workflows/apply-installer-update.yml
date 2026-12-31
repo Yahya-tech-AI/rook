@@ -30,7 +30,7 @@ jobs:
       - name: Decode payload
         if: steps.parts.outputs.count == '11'
         run: |
-          cat .rook-import/p-* | tr -d '\n' | base64 -d > /tmp/payload.tar.xz
+          cat .rook-import/p-* > /tmp/payload.tar.xz
           xz -t /tmp/payload.tar.xz
           tar -xJf /tmp/payload.tar.xz
       - uses: actions/setup-node@v4
