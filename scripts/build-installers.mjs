@@ -2,12 +2,17 @@
 /**
  * Build the downloadable installers for the Rook website.
  * No third-party packages. Writes:
- *   site/downloads/rook-<version>-windows.zip
+ *   site/downloads/rook-<version>-windows-setup.exe  (needs makensis / NSIS 3)
  *   site/downloads/rook-<version>-macos-linux.tar.gz
+ *
+ * Set MAKENSIS=/path/to/makensis if makensis is not on PATH.
+ * Set NSISDIR=/path/to/nsis/share if NSIS is installed outside the default place.
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,8 +21,6 @@ const VERSION = pkg.version;
 const BUNDLE = `rook-${VERSION}`;
 const DOWNLOADS = path.join(ROOT, 'site', 'downloads');
 const FIXED_EPOCH = 1767225600; // 2026-01-01T00:00:00Z, for repeatable archives
-const DOS_TIME = 0;
-const DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1;
 
 function fail(message) {
   console.error(`build-installers: ${message}`);
@@ -40,10 +43,6 @@ function readText(rel) {
   return text.replace(/\r\n/g, '\n');
 }
 
-function toCrlf(text) {
-  return Buffer.from(text.replace(/\n/g, '\r\n'), 'ascii');
-}
-
 function toLf(text) {
   return Buffer.from(text.replace(/\n/g, '\n'), 'ascii');
 }
@@ -63,47 +62,6 @@ function appFileEntries() {
   }));
 }
 
-function windowsReadme() {
-  return [
-    `ROOK ${VERSION} FOR WINDOWS`,
-    '========================',
-    '',
-    'Rook is an agent in your terminal. It works offline and online.',
-    '',
-    'BEFORE YOU START',
-    '- Install Node.js 20 or newer: https://nodejs.org/ (choose LTS).',
-    '- No admin rights are needed.',
-    '',
-    'INSTALL',
-    '1. Extract this zip file.',
-    `2. Open the ${BUNDLE} folder.`,
-    '3. Double-click install-windows.cmd.',
-    '   If Windows blocks the script, right-click the zip, choose Properties,',
-    '   select Unblock, and extract it again. Or run this in PowerShell:',
-    '   powershell -NoProfile -ExecutionPolicy Bypass -File .\\install.ps1',
-    '4. Open a new terminal and run:',
-    '   rook --offline',
-    '',
-    'WHERE IT GOES',
-    '- App:     %LOCALAPPDATA%\\Programs\\Rook\\app',
-    '- Command: %LOCALAPPDATA%\\Programs\\Rook\\bin\\rook.cmd',
-    '- The installer adds the bin folder to your user PATH.',
-    '',
-    'OFFLINE USE',
-    'Offline tasks need Ollama and one local model. Install Ollama from',
-    'https://ollama.com/download, then run once:',
-    '   ollama pull qwen3:4b',
-    '',
-    'ONLINE USE',
-    'Set ARK_API_KEY to a BytePlus ModelArk key, then run:',
-    '   rook --online',
-    'Rook also accepts any OpenAI-compatible API in ~/.rook/config.json.',
-    '',
-    'Full guide: see app/README.md in this bundle.',
-    '',
-  ].join('\n');
-}
-
 function unixReadme() {
   return [
     `ROOK ${VERSION} FOR MACOS AND LINUX`,
@@ -121,6 +79,8 @@ function unixReadme() {
     `   cd ${BUNDLE}`,
     '2. Run the installer:',
     '   sh install.sh',
+    '   It asks which local models to download. Models are optional.',
+    '   Pick numbers, or skip with 5. Press Enter for qwen3:4b.',
     '3. Open a new terminal and run:',
     '   rook --offline',
     '',
@@ -130,10 +90,13 @@ function unixReadme() {
     '- The installer adds ~/.local/bin to your PATH if it is not there.',
     '  It writes one small block to your shell profile.',
     '',
-    'OFFLINE USE',
-    'Offline tasks need Ollama and one local model. Install Ollama from',
-    'https://ollama.com/download, then run once:',
-    '   ollama pull qwen3:4b',
+    'MODELS (OPTIONAL)',
+    'Local models need Ollama: https://ollama.com/download',
+    'If Ollama is installed, the installer pulls the models you pick.',
+    'If Ollama is missing, the installer writes ~/.local/share/rook/pull-models.sh.',
+    'You can also set the choice without a prompt:',
+    '   ROOK_MODELS="qwen3:4b,qwen3:8b" sh install.sh',
+    '   ROOK_MODELS=none sh install.sh',
     '',
     'ONLINE USE',
     'Set ARK_API_KEY to a BytePlus ModelArk key, then run:',
@@ -143,78 +106,6 @@ function unixReadme() {
     'Full guide: see app/README.md in this bundle.',
     '',
   ].join('\n');
-}
-
-const CRC_TABLE = new Uint32Array(256);
-for (let n = 0; n < 256; n += 1) {
-  let c = n;
-  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  CRC_TABLE[n] = c >>> 0;
-}
-
-function crc32(buffer) {
-  let crc = 0xffffffff;
-  for (let i = 0; i < buffer.length; i += 1) crc = CRC_TABLE[(crc ^ buffer[i]) & 0xff] ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
-/** Minimal stored (uncompressed) ZIP writer. The bundles are small. */
-function buildZip(entries) {
-  const localParts = [];
-  const centralParts = [];
-  let offset = 0;
-  for (const entry of entries) {
-    const name = Buffer.from(entry.name, 'utf8');
-    const data = entry.data;
-    const checksum = crc32(data);
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50, 0);
-    local.writeUInt16LE(20, 4);
-    local.writeUInt16LE(0, 6);
-    local.writeUInt16LE(0, 8);
-    local.writeUInt16LE(DOS_TIME, 10);
-    local.writeUInt16LE(DOS_DATE, 12);
-    local.writeUInt32LE(checksum, 14);
-    local.writeUInt32LE(data.length, 18);
-    local.writeUInt32LE(data.length, 22);
-    local.writeUInt16LE(name.length, 26);
-    local.writeUInt16LE(0, 28);
-
-    const central = Buffer.alloc(46);
-    central.writeUInt32LE(0x02014b50, 0);
-    central.writeUInt16LE(0x031e, 4); // made by Unix, version 3.0
-    central.writeUInt16LE(20, 6);
-    central.writeUInt16LE(0, 8);
-    central.writeUInt16LE(0, 10);
-    central.writeUInt16LE(DOS_TIME, 12);
-    central.writeUInt16LE(DOS_DATE, 14);
-    central.writeUInt32LE(checksum, 16);
-    central.writeUInt32LE(data.length, 20);
-    central.writeUInt32LE(data.length, 24);
-    central.writeUInt16LE(name.length, 28);
-    central.writeUInt16LE(0, 30);
-    central.writeUInt16LE(0, 32);
-    central.writeUInt16LE(0, 34);
-    central.writeUInt16LE(0, 36);
-    const unixMode = (0o100000 | (entry.mode || 0o644)) << 16;
-    central.writeUInt32LE(unixMode >>> 0, 38);
-    central.writeUInt32LE(offset, 42);
-
-    localParts.push(local, name, data);
-    centralParts.push(central, name);
-    offset += local.length + name.length + data.length;
-  }
-  const centralSize = centralParts.reduce((total, part) => total + part.length, 0);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(0, 4);
-  end.writeUInt16LE(0, 6);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(centralSize, 12);
-  end.writeUInt32LE(offset, 16);
-  end.writeUInt16LE(0, 20);
-  return Buffer.concat([...localParts, ...centralParts, end]);
 }
 
 function octal(value, length) {
@@ -251,33 +142,80 @@ function buildTarGz(entries) {
   return zlib.gzipSync(Buffer.concat(parts), { level: 9 });
 }
 
+function findMakensis() {
+  const candidates = [];
+  if (process.env.MAKENSIS) candidates.push(process.env.MAKENSIS);
+  candidates.push('makensis');
+  for (const candidate of candidates) {
+    const probe = spawnSync(candidate, ['-VERSION'], { encoding: 'utf8' });
+    if (probe.status === 0) return candidate;
+  }
+  return '';
+}
+
+function buildWindowsExe() {
+  const makensis = findMakensis();
+  if (!makensis) {
+    fail([
+      'makensis (NSIS 3) was not found, so the Windows .exe cannot be built.',
+      'Install NSIS from https://nsis.sourceforge.io/ or with your package manager,',
+      'or set MAKENSIS=/path/to/makensis and run `npm run build:installers` again.',
+    ].join('\n'));
+  }
+  const outFile = path.join(DOWNLOADS, `${BUNDLE}-windows-setup.exe`);
+  const script = path.join(ROOT, 'site', 'installer', 'windows', 'rook-setup.nsi');
+  const env = { ...process.env };
+  if (!env.NSISDIR) {
+    const probe = spawnSync(makensis, ['-VERSION'], { encoding: 'utf8' });
+    if (probe.stderr && probe.stderr.includes('/usr/share/nsis')) {
+      const guess = path.join(path.dirname(path.dirname(path.dirname(makensis))), 'share', 'nsis');
+      if (fs.existsSync(path.join(guess, 'Stubs'))) env.NSISDIR = guess;
+    }
+  }
+  const args = [
+    '-V2',
+    `-DVERSION=${VERSION}`,
+    `-DROOT=${ROOT}`,
+    `-DOUTFILE=${outFile}`,
+    script,
+  ];
+  const result = spawnSync(makensis, args, { stdio: 'inherit', env });
+  if (result.status !== 0 || !fs.existsSync(outFile)) {
+    fail('makensis failed. Read the NSIS output above.');
+  }
+  const bytes = fs.statSync(outFile).size;
+  const tmpCheck = path.join(os.tmpdir(), `rook-setup-${process.pid}`);
+  fs.mkdirSync(tmpCheck, { recursive: true });
+  fs.rmSync(tmpCheck, { recursive: true, force: true });
+  return { name: path.basename(outFile), bytes };
+}
+
 function main() {
   fs.mkdirSync(DOWNLOADS, { recursive: true });
   const appEntries = appFileEntries();
   const appCheck = appEntries.find((entry) => entry.name.endsWith('/bin/rook.js'));
   if (!appCheck) fail('bin/rook.js was not included in the bundle.');
 
-  const windowsEntries = [
-    { name: `${BUNDLE}/INSTALL.txt`, data: toCrlf(windowsReadme()), mode: 0o644 },
-    { name: `${BUNDLE}/install-windows.cmd`, data: toCrlf(readText('site/installer/windows/install-windows.cmd')), mode: 0o644 },
-    { name: `${BUNDLE}/install.ps1`, data: toCrlf(readText('site/installer/windows/install.ps1')), mode: 0o644 },
-    ...appEntries,
-  ];
+  readText('site/installer/unix/install.sh');
+  readText('site/installer/windows/install.ps1');
+
+  const exe = buildWindowsExe();
+
   const unixEntries = [
     { name: `${BUNDLE}/INSTALL.txt`, data: toLf(unixReadme()), mode: 0o644 },
     { name: `${BUNDLE}/install.sh`, data: toLf(readText('site/installer/unix/install.sh')), mode: 0o755 },
     ...appEntries,
   ];
-
-  const windowsName = `${BUNDLE}-windows.zip`;
   const unixName = `${BUNDLE}-macos-linux.tar.gz`;
-  const windowsZip = buildZip(windowsEntries);
   const unixTarGz = buildTarGz(unixEntries);
-  fs.writeFileSync(path.join(DOWNLOADS, windowsName), windowsZip);
   fs.writeFileSync(path.join(DOWNLOADS, unixName), unixTarGz);
 
+  // The old Windows .zip is replaced by the .exe installer.
+  const legacyZip = path.join(DOWNLOADS, `${BUNDLE}-windows.zip`);
+  if (fs.existsSync(legacyZip)) fs.rmSync(legacyZip);
+
   const list = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
-  console.log(`Built site/downloads/${windowsName} (${list(windowsZip.length)})`);
+  console.log(`Built site/downloads/${exe.name} (${list(exe.bytes)})`);
   console.log(`Built site/downloads/${unixName} (${list(unixTarGz.length)})`);
   console.log(`Version: ${VERSION}. App files per bundle: ${appEntries.length}.`);
 }

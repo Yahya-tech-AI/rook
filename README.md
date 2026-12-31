@@ -13,13 +13,15 @@ Rook is an agentic terminal assistant for PCs and laptops. Give it a task in pla
 
 ## How to use Rook: step by step
 
+Start on the [download page](site/download.html) for the 3, 2, 1 steps and the model checker.
+
 1. **Install Node.js 20 or newer.** Check with `node --version`. Download the LTS version from [nodejs.org](https://nodejs.org/).
 2. **Install Rook.** Pick one way:
-   - Install the command from this folder: `npm install -g .`, then check it with `rook --version`.
-   - Or use a download installer from the [installer website](site/index.html). Unpack the archive and run the installer for Windows or macOS/Linux.
-   - Or run it without installing: `node bin/rook.js --version`.
-3. **Connect a model.** Pick offline or online:
-   - **Offline:** Install [Ollama](https://ollama.com/download), then run `ollama pull qwen3:4b`.
+   - **Windows setup .exe:** run `site/downloads/rook-0.1.0-windows-setup.exe`. Tick the local models you want on the components page, or tick none. The setup copies Rook and adds the `rook` command to your user PATH.
+   - **macOS / Linux archive:** unpack `site/downloads/rook-0.1.0-macos-linux.tar.gz` and run `sh install.sh`. Type model numbers at the prompt, or `5` for none.
+   - **Node.js way:** from this folder run `npm install -g .`, then check it with `rook --version`. Or run it without installing: `node bin/rook.js --version`.
+3. **Choose models (optional).** Models are not inside the installer. The setup pulls the models you tick with [Ollama](https://ollama.com/download) when Ollama is installed. With no models, use online mode or pull one later: `ollama pull qwen3:4b`. See [the model checker](site/download.html#models).
+   - **Offline:** Install [Ollama](https://ollama.com/download), then run `ollama pull qwen3:4b` (or pick a model in the installer).
    - **Online:** Get a BytePlus ModelArk key and set `ARK_API_KEY` in your environment. See [Online setup](#online-setup-byteplus-modelark).
 4. **Open your project folder.** Rook works only inside the folder where you start it.
 
@@ -93,20 +95,29 @@ node bin/rook.js --version
 
 ## Installer website
 
-The static one-page site in [`site/index.html`](site/index.html) offers installers for Windows and macOS/Linux.
+The static one-page site in [`site/index.html`](site/index.html) links to the [download page](site/download.html). The download page has the 3, 2, 1 install steps and a model checker for optional local models.
 
 | File | Platform | What it does |
 | --- | --- | --- |
-| `site/downloads/rook-0.1.0-windows.zip` | Windows 10/11 | Contains `install-windows.cmd` and `install.ps1`. Copies Rook to `%LOCALAPPDATA%\Programs\Rook`, adds a `rook.cmd` launcher to your user PATH, and checks the install. |
-| `site/downloads/rook-0.1.0-macos-linux.tar.gz` | macOS / Linux | Contains `install.sh`. Copies Rook to `~/.local/share/rook`, creates `~/.local/bin/rook`, adds `~/.local/bin` to your shell profile if needed, and checks the install. |
+| `site/downloads/rook-0.1.0-windows-setup.exe` | Windows 10/11 | Setup .exe. Copies Rook to `%LOCALAPPDATA%\Programs\Rook`, adds a `rook.cmd` launcher to your user PATH, checks the install, and pulls the models you tick with Ollama (optional). Adds an uninstaller. |
+| `site/downloads/rook-0.1.0-macos-linux.tar.gz` | macOS / Linux | Contains `install.sh`. Copies Rook to `~/.local/share/rook`, creates `~/.local/bin/rook`, adds `~/.local/bin` to your shell profile if needed, asks which models to pull (optional), and checks the install. |
 
-Both installers need Node.js 20 or newer already installed. They do not download Node.js or npm packages. They need no admin rights.
+Both installers need Node.js 20 or newer already installed. They do not download Node.js or npm packages, and they need no admin rights. Models are optional; the setup can pull them with Ollama, or you can use online mode.
+
+Model choices in the installer: `qwen3:4b` (2.6 GB, default), `llama3.2:3b` (2.0 GB), `qwen2.5-coder:7b` (4.7 GB), `qwen3:8b` (5.2 GB), or none. The first model you pick becomes the default offline model when no config exists yet. If Ollama is missing, the installer writes `pull-models.cmd` (Windows) or `pull-models.sh` (macOS/Linux).
+
+On macOS / Linux you can skip the prompt with an environment variable:
+
+```bash
+ROOK_MODELS="qwen3:4b,qwen3:8b" sh install.sh
+ROOK_MODELS=none sh install.sh
+```
 
 Preview the site locally:
 
 ```bash
 python3 -m http.server 8000 --directory site
-# Open http://localhost:8000
+# Open http://localhost:8000/download.html
 ```
 
 Rebuild the download bundles after a change to the CLI, brand files, or installer scripts:
@@ -115,7 +126,7 @@ Rebuild the download bundles after a change to the CLI, brand files, or installe
 npm run build:installers
 ```
 
-The bundles are built by `scripts/build-installers.mjs` with no third-party packages. The Unix installer is tested with a clean install. The Windows installer needs a Windows machine to run.
+The Windows .exe is built with NSIS 3 (`makensis`). Install NSIS or set `MAKENSIS=/path/to/makensis` (and `NSISDIR` if needed). The Unix archive is built by `scripts/build-installers.mjs` with no third-party packages. The Unix installer is tested with a clean install. The Windows .exe build is checked by NSIS, but the .exe needs a Windows machine to run.
 
 ## Offline setup
 
@@ -362,7 +373,7 @@ The first run creates `~/.rook/config.json` (or `ROOK_HOME/config.json` if `ROOK
 - The model must return valid JSON actions. Small local models can struggle; Rook retries twice, then stops with a clear message.
 - Long sessions are not summarized. Use `/clear` if a local model runs out of context.
 - Terminal color is truecolor for brand accents. Main output stays in your terminal's default text color. Set `NO_COLOR=1` or pass `--no-color` to turn color off.
-- A local model must be installed and pulled separately. Rook does not download models.
+- A local model must be installed and pulled separately. The setup installers can pull optional models with Ollama, but `rook` itself does not download models.
 - Online usage may cost money under your provider's terms. The default BytePlus model ID can change; verify it in the ModelArk catalog.
 
 ## Development
@@ -370,7 +381,7 @@ The first run creates `~/.rook/config.json` (or `ROOK_HOME/config.json` if `ROOK
 ```bash
 npm run check            # syntax check all source files
 npm test                 # 32 tests: protocol, tools, agent loop, CLI
-npm run build:installers # rebuild the website download bundles
+npm run build:installers # rebuild the website downloads (Windows .exe needs NSIS / makensis)
 ```
 
 The tests use a local mock OpenAI-compatible server. They do not call a live Ollama or BytePlus endpoint. To check a live endpoint, run `rook doctor --offline` or `rook doctor --online`.
@@ -389,7 +400,7 @@ src/config.js        Config load, merge, and profile selection
 src/ui.js            Terminal brand, colors, spinner, events
 test/                Protocol, tool, agent, and CLI tests
 brand/               Logos, banner, brand guide, tone of voice, brand board
-site/                Installer website: page, styles, assets, installer sources, downloads
+site/                Installer website: download page, styles, assets, installer sources, downloads
 scripts/             Build script for the installer archives
 ```
 

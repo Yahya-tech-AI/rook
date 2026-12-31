@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Download Rook — 3, 2, 1 install</title>
+  <meta name="description" content="Download Rook for Windows as a setup .exe, or for macOS and Linux as a tar.gz. Pick optional local models with the checker, or install with Node.js.">
+  <meta name="theme-color" content="#0F1B17">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="hero compact" id="top">
+  <div class="wrap">
+    <nav aria-label="Main">
+      <a class="brand" href="index.html" aria-label="Rook home">
+        <img src="assets/logo-mark.svg" width="34" height="34" alt="">
+        <span>Rook</span>
+      </a>
+      <div class="nav-links">
+        <a href="#install321">Install</a>
+        <a href="#models">Models</a>
+        <a href="#node">Node.js</a>
+        <a href="index.html">Home</a>
+      </div>
+    </nav>
+
+    <div class="dl-head">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Rook 0.1.0 <span class="sep">·</span> Download</p>
+      <h1>Download Rook.</h1>
+      <p class="lead">Get the Windows setup <code class="on-dark">.exe</code>, or the macOS and Linux archive. Install takes 3 steps. Local models are optional. Rook also installs with Node.js alone.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="downloads/rook-0.1.0-windows-setup.exe" download>
+          <span class="btn-icon" aria-hidden="true">↓</span>
+          <span>Download for Windows<small>Windows 10 / 11 · Setup .exe</small></span>
+        </a>
+        <a class="btn ghost" href="downloads/rook-0.1.0-macos-linux.tar.gz" download>
+          <span class="btn-icon" aria-hidden="true">↓</span>
+          <span>Download for macOS / Linux<small>macOS / Linux · .tar.gz</small></span>
+        </a>
+      </div>
+      <p class="fine">Requires Node.js 20 or newer. Models are optional. No admin rights.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section class="section" id="install321">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">3 · 2 · 1 install</p>
+        <h2 class="section-title">Rook in 3, 2, 1.</h2>
+        <p class="section-desc">Count down from three. Download the file, run it, and start Rook in a new terminal.</p>
+      </div>
+
+      <div class="steps321">
+        <article class="step321">
+          <span class="big" aria-hidden="true">3</span>
+          <p class="step321-label">Download</p>
+          <h3>Pick the file for your system.</h3>
+          <p>Windows 10/11: <a href="downloads/rook-0.1.0-windows-setup.exe" download>rook-0.1.0-windows-setup.exe</a>. macOS or Linux: <a href="downloads/rook-0.1.0-macos-linux.tar.gz" download>rook-0.1.0-macos-linux.tar.gz</a>.</p>
+          <p class="step321-alt">Only have Node.js? Skip the installer and run <code>npm install -g .</code> from the repo. See <a href="#node">the Node.js way</a>.</p>
+        </article>
+
+        <article class="step321">
+          <span class="big" aria-hidden="true">2</span>
+          <p class="step321-label">Run and pick models</p>
+          <h3>Run the setup. Tick models if you want them.</h3>
+          <p><strong>Windows:</strong> double-click the <code>.exe</code>. On the components page, tick the local models you want, or tick none. The setup copies Rook to <code>%LOCALAPPDATA%\Programs\Rook</code> and adds the <code>rook</code> command to your PATH.</p>
+          <p><strong>macOS / Linux:</strong> run the two commands below. Type model numbers at the prompt, or <code>5</code> for none.</p>
+          <pre><code>tar -xzf ~/Downloads/rook-0.1.0-macos-linux.tar.gz
+cd rook-0.1.0
+sh install.sh</code></pre>
+        </article>
+
+        <article class="step321">
+          <span class="big" aria-hidden="true">1</span>
+          <p class="step321-label">Start</p>
+          <h3>Open a new terminal and go.</h3>
+          <p>With a local model:</p>
+          <pre><code>rook --offline</code></pre>
+          <p>With online mode (no local models needed):</p>
+          <pre><code>rook --online</code></pre>
+          <p class="step321-alt">Online mode needs <code>ARK_API_KEY</code>. Check the setup with <code>rook doctor --offline</code> or <code>rook doctor --online</code>.</p>
+        </article>
+      </div>
+
+      <p class="install-note">The installers need Node.js 20 or newer already installed. They do not install Node.js. They need no admin rights. To remove Rook, run <code>uninstall.exe</code> in the install folder (Windows) or delete <code>~/.local/share/rook</code> and <code>~/.local/bin/rook</code> (macOS/Linux).</p>
+    </div>
+  </section>
+
+  <section class="section tint" id="models">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Model checker</p>
+        <h2 class="section-title">Choose the models for your installer.</h2>
+        <p class="section-desc">Tick the models you want. The setup downloads them with <a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a> during install. They are not inside the <code>.exe</code>; the tick list tells the installer what to pull. Models are optional: tick none to use online mode or your own model.</p>
+      </div>
+
+      <div class="checker-grid">
+        <fieldset class="model-fieldset">
+          <legend class="sr-only">Models</legend>
+          <ul class="model-list">
+            <li>
+              <label class="model-option">
+                <input type="checkbox" data-model="qwen3:4b" data-size="2.6" checked>
+                <span class="model-copy">
+                  <strong>qwen3:4b <span class="model-tag">Recommended</span></strong>
+                  <span class="model-note">Good all-round default. The built-in default model.</span>
+                </span>
+                <span class="model-size">2.6 GB</span>
+              </label>
+            </li>
+            <li>
+              <label class="model-option">
+                <input type="checkbox" data-model="llama3.2:3b" data-size="2.0">
+                <span class="model-copy">
+                  <strong>llama3.2:3b <span class="model-tag">Small</span></strong>
+                  <span class="model-note">Small and fast. Good for low-memory laptops.</span>
+                </span>
+                <span class="model-size">2.0 GB</span>
+              </label>
+            </li>
+            <li>
+              <label class="model-option">
+                <input type="checkbox" data-model="qwen2.5-coder:7b" data-size="4.7">
+                <span class="model-copy">
+                  <strong>qwen2.5-coder:7b <span class="model-tag">Code</span></strong>
+                  <span class="model-note">Tuned for code reading and edits.</span>
+                </span>
+                <span class="model-size">4.7 GB</span>
+              </label>
+            </li>
+            <li>
+              <label class="model-option">
+                <input type="checkbox" data-model="qwen3:8b" data-size="5.2">
+                <span class="model-copy">
+                  <strong>qwen3:8b <span class="model-tag">Larger</span></strong>
+                  <span class="model-note">Larger model for harder tasks. Needs more RAM.</span>
+                </span>
+                <span class="model-size">5.2 GB</span>
+              </label>
+            </li>
+          </ul>
+          <p class="checker-help">The first ticked model becomes your default offline model. Tick nothing for online mode or to add models later with <code>ollama pull &lt;name&gt;</code>.</p>
+        </fieldset>
+
+        <aside class="checker-summary" aria-live="polite">
+          <p class="checker-kicker">Your choice</p>
+          <h3 id="model-summary-title">1 model · 2.6 GB</h3>
+          <p class="checker-models" id="model-summary-list">qwen3:4b</p>
+
+          <p class="checker-step">Windows setup <code class="on-dark">.exe</code>: on the components page, tick:</p>
+          <pre><code id="win-choice">qwen3:4b</code></pre>
+
+          <p class="checker-step">macOS / Linux: run this once in the unpacked folder:</p>
+          <div class="copy-row">
+            <pre><code id="unix-command">ROOK_MODELS="qwen3:4b" sh install.sh</code></pre>
+            <button class="copy-btn" type="button" id="copy-unix">Copy</button>
+          </div>
+          <p class="checker-note" id="model-note">Needs Ollama for the local model. The setup checks for Ollama and writes <code>pull-models.cmd</code> or <code>pull-models.sh</code> when it is missing.</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section dark" id="node">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Node.js way</p>
+        <h2 class="section-title">No installer? Use Node.js.</h2>
+        <p class="section-desc">Rook has zero npm dependencies. With Node.js 20 or newer, you can install it from the repo folder or run it as-is. No local models are needed if you use online mode.</p>
+      </div>
+
+      <div class="mode-grid">
+        <article class="mode-card">
+          <div class="mode-head">
+            <span class="pill"><i></i>Install</span>
+            <span class="mode-arrow">From the repo</span>
+          </div>
+          <h3>One npm command.</h3>
+          <p>Clone or unpack the repo, open a terminal in that folder, then run:</p>
+          <pre><code><span class="prompt">$</span> npm install -g .
+<span class="prompt">$</span> rook --version</code></pre>
+          <p class="mode-note">This installs the <code>rook</code> command from the local folder. Rook downloads no runtime packages. Models stay optional: pull one with <code>ollama pull qwen3:4b</code> when you want offline mode.</p>
+        </article>
+
+        <article class="mode-card">
+          <div class="mode-head">
+            <span class="pill coral"><i></i>Run</span>
+            <span class="mode-arrow">No install</span>
+          </div>
+          <h3>Run it straight away.</h3>
+          <p>Run Rook with Node.js directly. This works with no install step and no PATH change:</p>
+          <pre><code><span class="prompt">$</span> node bin/rook.js --version
+<span class="prompt">$</span> node bin/rook.js --online</code></pre>
+          <p class="mode-note">Online mode needs <code>ARK_API_KEY</code> for BytePlus ModelArk, or any OpenAI-compatible endpoint in <code>~/.rook/config.json</code>. Offline mode needs a local model through Ollama, llama.cpp, LM Studio, or vLLM.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap footer-row">
+    <a class="footer-brand" href="index.html" aria-label="Rook home">
+      <img src="assets/logo-mark.svg" width="30" height="30" alt="">
+      <span>Rook</span>
+    </a>
+    <p class="footer-tag">Your command line, handled.</p>
+    <p class="footer-meta">v0.1.0 · <a href="index.html">Home</a> · <a href="#install321">Install</a> · <a href="#models">Models</a></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[data-model]'));
+  var summaryTitle = document.getElementById('model-summary-title');
+  var summaryList = document.getElementById('model-summary-list');
+  var winChoice = document.getElementById('win-choice');
+  var unixCommand = document.getElementById('unix-command');
+  var modelNote = document.getElementById('model-note');
+  var copyButton = document.getElementById('copy-unix');
+
+  function formatGb(value) {
+    return (Math.round(value * 10) / 10) + ' GB';
+  }
+
+  function update() {
+    var picked = boxes.filter(function (box) { return box.checked; });
+    var names = picked.map(function (box) { return box.getAttribute('data-model'); });
+    var total = picked.reduce(function (sum, box) {
+      return sum + Number(box.getAttribute('data-size'));
+    }, 0);
+
+    if (names.length === 0) {
+      summaryTitle.textContent = 'No models';
+      summaryList.textContent = 'Online mode, or add models later with ollama pull.';
+      winChoice.textContent = 'Tick nothing on the components page.';
+      unixCommand.textContent = 'ROOK_MODELS=none sh install.sh';
+      modelNote.innerHTML = 'No local download. Rook works online with <code class="on-dark">ARK_API_KEY</code>. Add a local model later with <code class="on-dark">ollama pull qwen3:4b</code>.';
+    } else {
+      summaryTitle.textContent = names.length + (names.length === 1 ? ' model · ' : ' models · ') + formatGb(total);
+      summaryList.textContent = names.join(', ');
+      winChoice.textContent = names.join('  +  ');
+      unixCommand.textContent = 'ROOK_MODELS="' + names.join(',') + '" sh install.sh';
+      modelNote.innerHTML = 'Needs Ollama for the local ' + (names.length === 1 ? 'model' : 'models') + '. The setup checks for Ollama and writes <code class="on-dark">pull-models.cmd</code> or <code class="on-dark">pull-models.sh</code> when it is missing.';
+    }
+  }
+
+  boxes.forEach(function (box) { box.addEventListener('change', update); });
+
+  copyButton.addEventListener('click', function () {
+    var text = unixCommand.textContent;
+    function done(ok) {
+      copyButton.textContent = ok ? 'Copied' : 'Select and copy';
+      window.setTimeout(function () { copyButton.textContent = 'Copy'; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    } else {
+      done(false);
+    }
+  });
+
+  update();
+})();
+</script>
+
+</body>
+</html>

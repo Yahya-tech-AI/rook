@@ -1,9 +1,18 @@
-# Rook installer for Windows.
-# Installs into %LOCALAPPDATA%\Programs\Rook by default and adds a "rook" command.
+# Rook installer for Windows (manual fallback).
+# Use the Rook setup .exe when you can. This script does the same install
+# from an unpacked bundle: copies Rook to %LOCALAPPDATA%\Programs\Rook,
+# adds a "rook" command to the user PATH, and can pull optional local models.
 # Requires Node.js 20 or newer. No admin rights needed.
 
 $ErrorActionPreference = 'Stop'
 $MinNodeMajor = 20
+
+$ModelChoices = @(
+    @{ Key = '1'; Name = 'qwen3:4b'; Size = '2.6 GB' },
+    @{ Key = '2'; Name = 'llama3.2:3b'; Size = '2.0 GB' },
+    @{ Key = '3'; Name = 'qwen2.5-coder:7b'; Size = '4.7 GB' },
+    @{ Key = '4'; Name = 'qwen3:8b'; Size = '5.2 GB' }
+)
 
 function Stop-WithError {
     param([string]$Message)
@@ -24,7 +33,7 @@ if ($null -eq $nodeCommand) {
     Write-Host ''
     Write-Host 'Rook needs Node.js 20 or newer.' -ForegroundColor Yellow
     Write-Host 'Install Node.js from https://nodejs.org/ (choose the LTS version).'
-    Write-Host 'Open a new terminal, then run install-windows.cmd again.'
+    Write-Host 'Open a new terminal, then run the installer again.'
     Write-Host ''
     exit 1
 }
@@ -109,6 +118,86 @@ try {
     Write-Host "You can still run Rook with: $launcherPath"
 }
 
+# Optional local models. Choose none with ROOK_MODELS=none.
+$selectedModels = @()
+$selection = ''
+if ($env:ROOK_MODELS) {
+    $selection = $env:ROOK_MODELS
+} elseif ([Environment]::UserInteractive) {
+    Write-Host ''
+    Write-Host 'Models are optional. Rook also works online without local models.' -ForegroundColor Cyan
+    foreach ($choice in $ModelChoices) {
+        Write-Host ("  {0}) {1,-18} {2}" -f $choice.Key, $choice.Name, $choice.Size)
+    }
+    Write-Host '  5) none'
+    $answer = Read-Host 'Choose models by number, comma separated (Enter for 1)'
+    if ($null -eq $answer) { $answer = '' }
+    $selection = $answer.Trim()
+    if (-not $selection) { $selection = '1' }
+}
+if ($selection -and $selection -notmatch '^(n|none|0|5)$') {
+    foreach ($pick in $selection.Split(',', ' ')) {
+        $value = $pick.Trim()
+        if (-not $value) { continue }
+        $match = $ModelChoices | Where-Object { $_.Key -eq $value }
+        if ($match) {
+            $selectedModels += $match.Name
+        } elseif ($value -match '^[A-Za-z0-9._:/-]+$') {
+            $selectedModels += $value
+        } else {
+            Write-Host "Ignoring unknown choice: $value" -ForegroundColor Yellow
+        }
+    }
+}
+$selectedModels = @($selectedModels | Select-Object -Unique)
+
+$pullLater = @()
+$ollamaMissing = $false
+if ($selectedModels.Count -gt 0) {
+    $ollama = Get-Command ollama -ErrorAction SilentlyContinue
+    if ($null -eq $ollama) {
+        $ollamaMissing = $true
+        $pullLater += $selectedModels
+        Write-Host ''
+        Write-Host 'Ollama is not installed. Models need Ollama.' -ForegroundColor Yellow
+        Write-Host 'Install it from https://ollama.com/download, then run pull-models.cmd.'
+    } else {
+        foreach ($model in $selectedModels) {
+            Write-Host ''
+            Write-Host "Downloading model $model. This can take several minutes." -ForegroundColor Cyan
+            & ollama pull $model
+            if ($LASTEXITCODE -ne 0) {
+                $pullLater += $model
+            }
+        }
+    }
+}
+
+$pullScript = Join-Path $installDir 'pull-models.cmd'
+if ($pullLater.Count -gt 0) {
+    $lines = @('@echo off', 'echo Pulling the Rook models you picked. This can take several minutes.')
+    foreach ($model in $pullLater) { $lines += "ollama pull $model" }
+    $lines += 'pause'
+    Set-Content -Path $pullScript -Value $lines -Encoding Ascii
+    Write-Host "Wrote $pullScript" -ForegroundColor Yellow
+}
+
+# Make the first picked model the default offline model when there is no config yet.
+if ($selectedModels.Count -gt 0 -and $selectedModels[0] -ne 'qwen3:4b') {
+    $rookHome = if ($env:ROOK_HOME) { $env:ROOK_HOME } else { Join-Path $env:USERPROFILE '.rook' }
+    $configFile = Join-Path $rookHome 'config.json'
+    if (-not (Test-Path $configFile)) {
+        New-Item -ItemType Directory -Force -Path $rookHome | Out-Null
+        $config = @{
+            profiles = @{
+                local = @{ model = $selectedModels[0] }
+            }
+        } | ConvertTo-Json -Depth 5
+        Set-Content -Path $configFile -Value $config -Encoding Ascii
+        Write-Host "Set the default offline model to $($selectedModels[0])." -ForegroundColor Cyan
+    }
+}
+
 try {
     $version = [string](& node (Join-Path $targetApp 'bin\rook.js') --version)
     if ($LASTEXITCODE -ne 0) { throw 'The version check exited with an error.' }
@@ -127,8 +216,14 @@ if ($pathUpdated) {
 Write-Host ''
 Write-Host 'Next steps:'
 Write-Host '  1. Open a new terminal so the PATH change takes effect.'
-Write-Host '  2. Run: rook --offline'
-Write-Host ''
-Write-Host 'For offline tasks, install Ollama and pull a model:'
-Write-Host '  ollama pull qwen3:4b'
+if ($selectedModels.Count -gt 0) {
+    Write-Host '  2. Run: rook --offline'
+} else {
+    Write-Host '  2. Run: rook --offline   (after you pull a model: ollama pull qwen3:4b)'
+    Write-Host '     Or use online mode: set ARK_API_KEY, then run: rook --online'
+}
+if ($ollamaMissing) {
+    Write-Host ''
+    Write-Host "Models still need Ollama. After you install it, run: $pullScript" -ForegroundColor Yellow
+}
 Write-Host ''

@@ -23,7 +23,8 @@
         <span>Rook</span>
       </a>
       <div class="nav-links">
-        <a href="#install">Download</a>
+        <a href="download.html">Download</a>
+        <a href="download.html#models">Models</a>
         <a href="#modes">Offline &amp; online</a>
       </div>
     </nav>
@@ -34,16 +35,16 @@
         <h1>Your command line, <em>handled.</em></h1>
         <p class="lead">Rook is an agent in your terminal. Give it a task in plain words. It reads your project, edits files, runs checks, and asks before it changes anything. Use it offline or online.</p>
         <div class="cta-row">
-          <a class="btn primary" href="downloads/rook-0.1.0-windows.zip" download>
+          <a class="btn primary" href="downloads/rook-0.1.0-windows-setup.exe" download>
             <span class="btn-icon" aria-hidden="true">↓</span>
-            <span>Download for Windows<small>Windows 10 / 11 · ZIP</small></span>
+            <span>Download for Windows<small>Windows 10 / 11 · Setup .exe</small></span>
           </a>
-          <a class="btn ghost" href="downloads/rook-0.1.0-macos-linux.tar.gz" download>
+          <a class="btn ghost" href="download.html">
             <span class="btn-icon" aria-hidden="true">↓</span>
-            <span>Download for macOS / Linux<small>macOS / Linux · TAR.GZ</small></span>
+            <span>Download page<small>All platforms · Model checker</small></span>
           </a>
         </div>
-        <p class="fine">Requires Node.js 20 or newer. No npm install. No admin rights.</p>
+        <p class="fine">Requires Node.js 20 or newer. Models are optional. No admin rights.</p>
       </div>
 
       <div class="hero-art">
@@ -102,7 +103,7 @@
       <div class="section-head">
         <p class="kicker">Install</p>
         <h2 class="section-title">Install Rook in a few minutes.</h2>
-        <p class="section-desc">Pick your system. The installer copies Rook into your user folder, adds a <code>rook</code> command, and runs a quick version check. Node.js is the only prerequisite.</p>
+        <p class="section-desc">Pick your system. The installer copies Rook into your user folder, adds a <code>rook</code> command, and runs a quick version check. Node.js is the only prerequisite. For the full 3, 2, 1 steps and the model checker, open the <a href="download.html">download page</a>.</p>
       </div>
 
       <div class="install-grid">
@@ -110,19 +111,19 @@
           <div class="platform-top">
             <div>
               <p class="platform-label">Windows 10 / 11</p>
-              <h3>Download and run the installer</h3>
+              <h3>Download and run the setup .exe</h3>
             </div>
-            <a class="file-link" href="downloads/rook-0.1.0-windows.zip" download>Windows .zip ↓</a>
+            <a class="file-link" href="downloads/rook-0.1.0-windows-setup.exe" download>Windows .exe ↓</a>
           </div>
           <ol class="steps">
             <li>
               <div><strong>Install Node.js 20 or newer.</strong> Download the LTS version from <a href="https://nodejs.org/" target="_blank" rel="noopener">nodejs.org</a>.</div>
             </li>
             <li>
-              <div><strong>Download and extract the zip.</strong> Open the <code>rook-0.1.0</code> folder.</div>
+              <div><strong>Download and run the setup .exe.</strong> Double-click <code>rook-0.1.0-windows-setup.exe</code>.</div>
             </li>
             <li>
-              <div><strong>Double-click <code>install-windows.cmd</code>.</strong> The installer copies Rook to <code>%LOCALAPPDATA%\Programs\Rook</code> and adds it to your user PATH.</div>
+              <div><strong>Tick the models you want, or tick none.</strong> Models are optional. The setup pulls ticked models with Ollama if it is installed, and copies Rook to <code>%LOCALAPPDATA%\Programs\Rook</code>.</div>
             </li>
             <li>
               <div><strong>Open a new terminal and run:</strong>
@@ -131,9 +132,8 @@
             </li>
           </ol>
           <details class="fallback">
-            <summary>If Windows blocks the script</summary>
-            <p>Right-click the zip file, choose <strong>Properties</strong>, select <strong>Unblock</strong>, and extract it again. Or open PowerShell in the extracted folder and run:</p>
-            <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1</code></pre>
+            <summary>If Windows shows a warning</summary>
+            <p>Choose <strong>More info</strong>, then <strong>Run anyway</strong>. Rook is not signed yet. You can also install without the .exe from the repo folder with <code>npm install -g .</code>.</p>
           </details>
         </article>
 
@@ -157,6 +157,9 @@ sh install.sh</code></pre>
               </div>
             </li>
             <li>
+              <div><strong>Choose models at the prompt.</strong> Type numbers, comma separated, or <code>5</code> for none. Models are optional.</div>
+            </li>
+            <li>
               <div><strong>Open a new terminal and run:</strong>
                 <pre><code>rook --offline</code></pre>
               </div>
@@ -166,7 +169,7 @@ sh install.sh</code></pre>
         </article>
       </div>
 
-      <p class="install-note">Both installers need no admin rights and do not install Node.js. If Node.js is missing or older than 20, the installer stops and tells you what to do.</p>
+      <p class="install-note">Both installers need Node.js 20 or newer and do not install Node.js. They need no admin rights. Models are optional: the setup can pull them with Ollama, or you can use online mode. Pick models on the <a href="download.html#models">download page</a>.</p>
     </div>
   </section>
 
@@ -215,7 +218,7 @@ sh install.sh</code></pre>
       <span>Rook</span>
     </a>
     <p class="footer-tag">Your command line, handled.</p>
-    <p class="footer-meta">v0.1.0 · <a href="#install">Download</a> · <a href="#modes">Offline &amp; online</a></p>
+    <p class="footer-meta">v0.1.0 · <a href="download.html">Download</a> · <a href="#install">Install</a> · <a href="#modes">Offline &amp; online</a></p>
   </div>
 </footer>
 

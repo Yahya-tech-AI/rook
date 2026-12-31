@@ -2,6 +2,8 @@
 # Rook installer for macOS and Linux.
 # Installs into ~/.local/share/rook by default and creates ~/.local/bin/rook.
 # Requires Node.js 20 or newer. No admin rights needed.
+# Local models are optional. Pick them at the prompt, or set ROOK_MODELS
+# (for example ROOK_MODELS="qwen3:4b,qwen3:8b" or ROOK_MODELS=none).
 
 set -eu
 
@@ -112,6 +114,118 @@ if [ "$PATH_IS_SET" -eq 0 ]; then
     fi
 fi
 
+# Models are optional. Pick them by number or name, or skip with 5.
+SELECTION=""
+if [ "${ROOK_MODELS+x}" = "x" ]; then
+    SELECTION=$ROOK_MODELS
+elif [ -t 0 ]; then
+    printf '\nModels are optional. Rook also works online without local models.\n'
+    printf '  1) qwen3:4b          2.6 GB  (recommended, default)\n'
+    printf '  2) llama3.2:3b       2.0 GB\n'
+    printf '  3) qwen2.5-coder:7b  4.7 GB\n'
+    printf '  4) qwen3:8b          5.2 GB\n'
+    printf '  5) none\n'
+    printf 'Choose models by number, comma separated (Enter for 1): '
+    ANSWER=""
+    if read -r ANSWER; then
+        :
+    fi
+    SELECTION=$ANSWER
+    if [ -z "$SELECTION" ]; then
+        SELECTION=1
+    fi
+else
+    SELECTION=none
+fi
+
+MODELS=""
+PICKED_FIRST=""
+add_model() {
+    case " $MODELS " in
+        *" $1 "*) ;;
+        *)
+            if [ -z "$MODELS" ]; then
+                MODELS=$1
+            else
+                MODELS="$MODELS $1"
+            fi
+            if [ -z "$PICKED_FIRST" ]; then
+                PICKED_FIRST=$1
+            fi
+            ;;
+    esac
+}
+
+case "$SELECTION" in
+    ''|n|N|none|NONE|0|5) SELECTION=none ;;
+esac
+
+if [ "$SELECTION" != "none" ]; then
+    OLD_IFS=$IFS
+    IFS=', '
+    set -f
+    for pick in $SELECTION; do
+        case "$pick" in
+            ''|n|N|none|NONE|0|5) ;;
+            1) add_model qwen3:4b ;;
+            2) add_model llama3.2:3b ;;
+            3) add_model qwen2.5-coder:7b ;;
+            4) add_model qwen3:8b ;;
+            *[!A-Za-z0-9._:/-]*) printf 'Ignoring unknown choice: %s\n' "$pick" ;;
+            *) add_model "$pick" ;;
+        esac
+    done
+    set +f
+    IFS=$OLD_IFS
+fi
+
+PULL_LATER=""
+OLLAMA_MISSING=0
+if [ -n "$MODELS" ]; then
+    if command -v ollama >/dev/null 2>&1; then
+        for model in $MODELS; do
+            printf '\nDownloading model %s. This can take several minutes.\n' "$model"
+            if ! ollama pull "$model"; then
+                printf 'Could not download %s. Pull it later: ollama pull %s\n' "$model" "$model"
+                PULL_LATER="${PULL_LATER}ollama pull ${model}
+"
+            fi
+        done
+    else
+        OLLAMA_MISSING=1
+        printf '\nOllama is not installed. Models need Ollama.\n'
+        printf 'Install it from https://ollama.com/download, then run pull-models.sh.\n'
+        for model in $MODELS; do
+            PULL_LATER="${PULL_LATER}ollama pull ${model}
+"
+        done
+    fi
+fi
+
+PULL_SCRIPT="$INSTALL_DIR/pull-models.sh"
+if [ -n "$PULL_LATER" ]; then
+    {
+        printf '%s\n' '#!/bin/sh'
+        printf '%s\n' 'echo "Pulling the Rook models you picked. This can take several minutes."'
+        printf '%s' "$PULL_LATER"
+    } > "$PULL_SCRIPT" || PULL_SCRIPT=""
+    if [ -n "$PULL_SCRIPT" ]; then
+        chmod 755 "$PULL_SCRIPT" 2>/dev/null || true
+        printf 'Wrote %s\n' "$PULL_SCRIPT"
+    fi
+fi
+
+# Make the first picked model the default offline model when there is no config yet.
+if [ -n "$PICKED_FIRST" ] && [ "$PICKED_FIRST" != "qwen3:4b" ]; then
+    ROOK_CFG_DIR=${ROOK_HOME:-"$HOME/.rook"}
+    if [ ! -f "$ROOK_CFG_DIR/config.json" ]; then
+        if mkdir -p "$ROOK_CFG_DIR" 2>/dev/null; then
+            printf '{\n  "profiles": {\n    "local": {\n      "model": "%s"\n    }\n  }\n}\n' "$PICKED_FIRST" > "$ROOK_CFG_DIR/config.json"
+            printf 'Default offline model set to %s.\n' "$PICKED_FIRST"
+        fi
+    fi
+fi
+
 # Check that the installed app runs.
 VERSION=$(node "$APP_DIR/bin/rook.js" --version) || fail "Rook was copied to $APP_DIR, but the check did not run."
 
@@ -125,12 +239,17 @@ fi
 printf '\nNext steps:\n'
 if [ "$PATH_UPDATED" -eq 1 ] || [ "$RC_HAS_CONFIGURED_PATH" -eq 1 ]; then
     printf '  1. Open a new terminal (or reload your shell profile).\n'
-    printf '  2. Run: rook --offline\n'
-elif [ "$PATH_IS_SET" -eq 1 ]; then
-    printf '  Run: rook --offline\n'
-else
+elif [ "$PATH_IS_SET" -eq 0 ]; then
     printf '  Run: "%s" --offline\n' "$LAUNCHER"
     printf '  Add %s to your PATH to use the rook command from any folder.\n' "$BIN_DIR"
 fi
-printf '\nFor offline tasks, install Ollama and pull a model:\n'
-printf '  ollama pull qwen3:4b\n\n'
+if [ -n "$MODELS" ]; then
+    printf '  2. Run: rook --offline\n'
+else
+    printf '  2. Run: rook --offline   (after you pull a model: ollama pull qwen3:4b)\n'
+    printf '     Or use online mode: set ARK_API_KEY, then run: rook --online\n'
+fi
+if [ "$OLLAMA_MISSING" -eq 1 ] && [ -n "$PULL_SCRIPT" ]; then
+    printf '\nModels still need Ollama. After you install it, run:\n  sh %s\n' "$PULL_SCRIPT"
+fi
+printf '\n'
