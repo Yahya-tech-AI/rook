@@ -40,7 +40,7 @@
           <span>Download for macOS / Linux<small>macOS / Linux · .tar.gz</small></span>
         </a>
       </div>
-      <p class="fine">Requires Node.js 20 or newer. Models are optional. No admin rights.</p>
+      <p class="fine">Requires Node.js 20 or newer. Models are optional. The Windows setup needs admin rights.</p>
     </div>
   </div>
 </header>
@@ -68,7 +68,7 @@
           <span class="big" aria-hidden="true">2</span>
           <p class="step321-label">Run and pick models</p>
           <h3>Run the setup. Tick models if you want them.</h3>
-          <p><strong>Windows:</strong> double-click the <code>.exe</code>. On the components page, tick the local models you want, or tick none. The setup copies Rook to <code>%LOCALAPPDATA%\Programs\Rook</code> and adds the <code>rook</code> command to your PATH.</p>
+          <p><strong>Windows:</strong> double-click the <code>.exe</code> and approve the admin prompt. On the folder page, pick where Rook goes. The default is <code>C:\Program Files\Rook</code>. On the components page, keep <strong>Ollama</strong> ticked to install Ollama for local models, and tick the models you want, or tick none. The setup adds the <code>rook</code> command to your system PATH, installs Ollama, and pulls the ticked models.</p>
           <p><strong>macOS / Linux:</strong> run the two commands below. Type model numbers at the prompt, or <code>5</code> for none.</p>
           <pre><code>tar -xzf ~/Downloads/rook-0.1.0-macos-linux.tar.gz
 cd rook-0.1.0
@@ -87,7 +87,7 @@ sh install.sh</code></pre>
         </article>
       </div>
 
-      <p class="install-note">The installers need Node.js 20 or newer already installed. They do not install Node.js. They need no admin rights. To remove Rook, run <code>uninstall.exe</code> in the install folder (Windows) or delete <code>~/.local/share/rook</code> and <code>~/.local/bin/rook</code> (macOS/Linux).</p>
+      <p class="install-note">The installers need Node.js 20 or newer already installed. They do not install Node.js. The Windows setup needs admin rights (UAC prompt) and installs to the folder you pick, by default <code>C:\Program Files\Rook</code>. It can also install Ollama from ollama.com. The macOS/Linux installer needs no admin rights. To remove Rook, run <code>uninstall.exe</code> in the install folder (Windows) or delete <code>~/.local/share/rook</code> and <code>~/.local/bin/rook</code> (macOS/Linux).</p>
     </div>
   </section>
 
@@ -160,7 +160,7 @@ sh install.sh</code></pre>
             <pre><code id="unix-command">ROOK_MODELS="qwen3:4b" sh install.sh</code></pre>
             <button class="copy-btn" type="button" id="copy-unix">Copy</button>
           </div>
-          <p class="checker-note" id="model-note">Needs Ollama for the local model. The setup checks for Ollama and writes <code>pull-models.cmd</code> or <code>pull-models.sh</code> when it is missing.</p>
+          <p class="checker-note" id="model-note">Needs Ollama for the local model. The Windows setup can install Ollama for you, then pull the models. The macOS/Linux installer writes <code>pull-models.sh</code> when Ollama is missing.</p>
         </aside>
       </div>
     </div>
@@ -247,7 +247,7 @@ sh install.sh</code></pre>
       summaryList.textContent = names.join(', ');
       winChoice.textContent = names.join('  +  ');
       unixCommand.textContent = 'ROOK_MODELS="' + names.join(',') + '" sh install.sh';
-      modelNote.innerHTML = 'Needs Ollama for the local ' + (names.length === 1 ? 'model' : 'models') + '. The setup checks for Ollama and writes <code class="on-dark">pull-models.cmd</code> or <code class="on-dark">pull-models.sh</code> when it is missing.';
+      modelNote.innerHTML = 'Needs Ollama for the local ' + (names.length === 1 ? 'model' : 'models') + '. The Windows setup can install Ollama for you, then pull the models. The macOS/Linux installer writes <code class="on-dark">pull-models.sh</code> when Ollama is missing.';
     }
   }
 

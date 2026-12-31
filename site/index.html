@@ -44,7 +44,7 @@
             <span>Download page<small>All platforms · Model checker</small></span>
           </a>
         </div>
-        <p class="fine">Requires Node.js 20 or newer. Models are optional. No admin rights.</p>
+        <p class="fine">Requires Node.js 20 or newer. Models are optional. The Windows setup needs admin rights.</p>
       </div>
 
       <div class="hero-art">
@@ -123,7 +123,7 @@
               <div><strong>Download and run the setup .exe.</strong> Double-click <code>rook-0.1.0-windows-setup.exe</code>.</div>
             </li>
             <li>
-              <div><strong>Tick the models you want, or tick none.</strong> Models are optional. The setup pulls ticked models with Ollama if it is installed, and copies Rook to <code>%LOCALAPPDATA%\Programs\Rook</code>.</div>
+              <div><strong>Pick the folder, then tick Ollama and the models you want.</strong> Models are optional. The setup installs to <code>C:\Program Files\Rook</code> by default, installs Ollama, and pulls the ticked models.</div>
             </li>
             <li>
               <div><strong>Open a new terminal and run:</strong>
@@ -169,7 +169,7 @@ sh install.sh</code></pre>
         </article>
       </div>
 
-      <p class="install-note">Both installers need Node.js 20 or newer and do not install Node.js. They need no admin rights. Models are optional: the setup can pull them with Ollama, or you can use online mode. Pick models on the <a href="download.html#models">download page</a>.</p>
+      <p class="install-note">Both installers need Node.js 20 or newer and do not install Node.js. The Windows setup needs admin rights and asks where to install; the macOS/Linux installer needs no admin rights. Models are optional: the Windows setup can install Ollama and pull them, or you can use online mode. Pick models on the <a href="download.html#models">download page</a>.</p>
     </div>
   </section>
 
