@@ -38,7 +38,6 @@ jobs:
           cat .rook-import/p-* > /tmp/payload.tar.xz
           tar -xJf /tmp/payload.tar.xz
           rm -rf .rook-import
-          rm -rf .github/workflows/test.yml
       - name: Install pinned tools
         if: steps.check.outputs.ready == '1'
         run: |
@@ -58,6 +57,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mv .github/workflows/test.yml /tmp/test.yml
           git add -A
           if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
           git commit -m "Add Start Menu shortcuts, rook uninstall/models, portable zip, winget, signing hook, CI on 3 OS; better installer tests"
