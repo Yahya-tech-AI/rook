@@ -38,6 +38,7 @@ jobs:
           cat .rook-import/p-* > /tmp/payload.tar.xz
           tar -xJf /tmp/payload.tar.xz
           rm -rf .rook-import
+          rm -rf .github/workflows/test.yml
       - name: Install pinned tools
         if: steps.check.outputs.ready == '1'
         run: |
