@@ -568,24 +568,17 @@ async function runUninstall({ ui, env, flags, appRoot, home = os.homedir(), plat
         return 1;
       }
     } else if (ext === '.ps1') {
-      // Start the uninstaller after this process exits, so it can remove bin\rook.cmd.
+      // Run the uninstaller now. It removes app files, the launcher, shortcuts, and PATH.
       const shell = env.ROOK_POWERSHELL || 'powershell';
-      const wrapper = path.join(os.tmpdir(), `rook-uninstall-${process.pid}.ps1`);
-      const escaped = layout.uninstaller.replace(/'/g, "''");
-      const script = [
-        `$target = Get-Process -Id ${process.pid} -ErrorAction SilentlyContinue`,
-        'if ($target) { $target.WaitForExit() }',
-        `& '${escaped}'`,
-        'Remove-Item -Force -ErrorAction SilentlyContinue $MyInvocation.MyCommand.Path',
-      ].join('\r\n');
-      await fs.writeFile(wrapper, `${script}\r\n`, 'ascii');
-      const child = spawn(shell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', wrapper], {
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: true,
-        env,
-      });
-      child.unref();
+      const result = spawnSync(shell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', layout.uninstaller], { stdio: 'ignore', env });
+      if (result.error) {
+        ui.error(`Could not run ${layout.uninstaller}: ${result.error.message}`);
+        return 1;
+      }
+      if (result.status !== 0) {
+        ui.error(`The uninstaller exited with code ${result.status}.`);
+        return 1;
+      }
     } else {
       const comspec = env.ComSpec || 'cmd.exe';
       spawnSync(comspec, ['/c', layout.uninstaller], { stdio: 'ignore', env });
