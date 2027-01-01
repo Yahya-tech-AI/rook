@@ -1,0 +1,64 @@
+name: Apply Rook update
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rook-apply-update
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Sync to latest main
+        run: |
+          git fetch origin main
+          git reset --hard origin/main
+      - name: Check parts
+        id: check
+        run: |
+          count=$(ls .rook-import/p-* 2>/dev/null | wc -l)
+          echo "Found $count part files"
+          if [ "$count" -ne 39 ]; then echo "ready=0" >> "$GITHUB_OUTPUT"; else echo "ready=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == '1'
+        with:
+          node-version: 20
+      - name: Apply payload
+        if: steps.check.outputs.ready == '1'
+        run: |
+          cat .rook-import/p-* > /tmp/payload.tar.xz
+          tar -xJf /tmp/payload.tar.xz
+          rm -rf .rook-import
+      - name: Install pinned tools
+        if: steps.check.outputs.ready == '1'
+        run: |
+          sh scripts/install-nsis.sh /tmp/tools/nsis
+          echo "/tmp/tools/nsis/root/usr/bin" >> "$GITHUB_PATH"
+          echo "MAKENSIS=/tmp/tools/nsis/root/usr/bin/makensis" >> "$GITHUB_ENV"
+          echo "NSISDIR=/tmp/tools/nsis/root/usr/share/nsis" >> "$GITHUB_ENV"
+          sh scripts/install-pwsh.sh /tmp/tools/pwsh
+          echo "/tmp/tools/pwsh" >> "$GITHUB_PATH"
+      - name: Build and test
+        if: steps.check.outputs.ready == '1'
+        run: npm run build:installers && npm run check && npm test
+        env:
+          ROOK_PWSH: /tmp/tools/pwsh/pwsh
+      - name: Commit
+        if: steps.check.outputs.ready == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -rf --ignore-unmatch .github/workflows/apply-rook-update.yml > /dev/null
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "Add Start Menu shortcuts, rook uninstall/models, portable zip, winget, signing hook, CI on 3 OS; better installer tests"
+          git push
