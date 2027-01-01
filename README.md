@@ -12,7 +12,7 @@ Rook is an agentic terminal assistant for PCs and laptops. Give it a task in pla
 - **Small, visible tool set:** list files, read, write, replace, search, and run a command.
 - **Easy setup:** a Windows setup `.exe` (pick the folder, install Ollama, pick models) and a macOS/Linux archive.
 
-Start on the [download page](site/download.html) for the 3, 2, 1 steps and the model checker.
+Start on the [download page](https://rook-site-six.vercel.app/download.html) for the 3, 2, 1 steps and the model checker.
 
 ## Quick start: 3, 2, 1
 
