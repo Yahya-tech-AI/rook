@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -56,6 +56,27 @@ export function configDirFor({ env = process.env, home = os.homedir() } = {}) {
   return env.ROOK_HOME ? path.resolve(env.ROOK_HOME) : path.join(userHome(env, home), '.rook');
 }
 
+function canonicalPath(value) {
+  try {
+    return realpathSync(value);
+  } catch {
+    return value;
+  }
+}
+
+function launcherPointsAt(launcherText, entry) {
+  if (!launcherText) return false;
+  const target = canonicalPath(entry);
+  if (launcherText.includes(entry) || launcherText.includes(target)) return true;
+  // On macOS /var is a symlink to /private/var. Node resolves it, but the
+  // installer writes the path the user had, so compare both forms.
+  if (target.startsWith('/private/') && launcherText.includes(target.slice('/private'.length))) return true;
+  for (const match of launcherText.matchAll(/"([^"\r\n]+)"/g)) {
+    if (canonicalPath(match[1]) === target) return true;
+  }
+  return false;
+}
+
 /**
  * Find out if appRoot is an installed copy of Rook that can be removed.
  * Returns null when Rook runs from a repo or an unpacked bundle.
@@ -86,7 +107,7 @@ export function detectInstall({
   } catch {
     launcherText = '';
   }
-  if (launcherText && launcherText.includes(entry)) {
+  if (launcherPointsAt(launcherText, entry)) {
     return { kind: 'unix', installDir, launcher, entry };
   }
   return null;
@@ -114,7 +135,7 @@ export async function uninstallUnix({
   } catch {
     launcherText = '';
   }
-  if (launcherText && launcherText.includes(entry)) {
+  if (launcherPointsAt(launcherText, entry)) {
     actions.push(`Remove command ${launcher}`);
     if (!dryRun) await fs.rm(launcher, { force: true });
   }

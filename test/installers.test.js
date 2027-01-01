@@ -81,6 +81,16 @@ function extractArchive(dest) {
   return path.join(dest, `rook-${VERSION}`);
 }
 
+function extractZip(dest) {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of parseZip(ZIP)) {
+    const target = path.join(dest, entry.name);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, entry.data);
+  }
+  return path.join(dest, `rook-${VERSION}`);
+}
+
 function findPowerShell() {
   const candidates = [];
   if (process.env.ROOK_PWSH) candidates.push(process.env.ROOK_PWSH);
@@ -349,6 +359,8 @@ test('PowerShell fallback installs, runs, and uninstalls in user scope on Window
   const installDir = path.join(base, 'Rook');
   const home = path.join(base, 'home');
   fs.mkdirSync(home, { recursive: true });
+  const bundle = extractZip(path.join(base, 'bundle'));
+  const bundleInstaller = path.join(bundle, 'install.ps1');
   const startMenu = path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Rook');
   const env = {
     ...process.env,
@@ -370,7 +382,7 @@ test('PowerShell fallback installs, runs, and uninstalls in user scope on Window
     fs.rmSync(base, { recursive: true, force: true });
   });
 
-  const install = spawnSync(pwsh, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS1], { env, encoding: 'utf8' });
+  const install = spawnSync(pwsh, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', bundleInstaller], { env, encoding: 'utf8' });
   assert.equal(install.status, 0, `${install.stdout}${install.stderr}`);
 
   const launcher = path.join(installDir, 'bin', 'rook.cmd');
