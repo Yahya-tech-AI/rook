@@ -1,0 +1,75 @@
+name: Tests and installers
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install PowerShell 7.4.6 (Linux, pinned)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sh scripts/install-pwsh.sh /tmp/tools/pwsh
+          echo "/tmp/tools/pwsh" >> "$GITHUB_PATH"
+      - name: Syntax check
+        run: npm run check
+      - name: Tests
+        run: npm test
+        env:
+          ROOK_PWSH: ${{ matrix.os == 'ubuntu-latest' && '/tmp/tools/pwsh/pwsh' || '' }}
+          ROOK_TEST_INSTALL: ${{ matrix.os == 'windows-latest' && '1' || '' }}
+
+  build:
+    name: Build installers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install NSIS 3.13 (pinned)
+        run: |
+          sh scripts/install-nsis.sh /tmp/tools/nsis
+          echo "/tmp/tools/nsis/root/usr/bin" >> "$GITHUB_PATH"
+          echo "MAKENSIS=/tmp/tools/nsis/root/usr/bin/makensis" >> "$GITHUB_ENV"
+          echo "NSISDIR=/tmp/tools/nsis/root/usr/share/nsis" >> "$GITHUB_ENV"
+      - name: Install PowerShell 7.4.6 (pinned)
+        run: |
+          sh scripts/install-pwsh.sh /tmp/tools/pwsh
+          echo "/tmp/tools/pwsh" >> "$GITHUB_PATH"
+      - name: Install osslsigncode (for optional code signing)
+        run: sudo apt-get update && sudo apt-get install -y osslsigncode
+      - name: Build installers
+        run: npm run build:installers
+        env:
+          ROOK_SIGN_CERT_BASE64: ${{ secrets.ROOK_SIGN_CERT_BASE64 }}
+          ROOK_SIGN_PASSWORD: ${{ secrets.ROOK_SIGN_PASSWORD }}
+      - name: Syntax check
+        run: npm run check
+      - name: Tests
+        run: npm test
+        env:
+          ROOK_PWSH: /tmp/tools/pwsh/pwsh
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: rook-installers
+          path: |
+            site/downloads/rook-*
+            packaging/winget/manifests
