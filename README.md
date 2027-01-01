@@ -72,7 +72,7 @@ Start on the [download page](https://rook-site-six.vercel.app/download.html) for
 | `site/downloads/rook-0.1.0-windows-setup.exe` | Windows 10/11 | Setup `.exe`. Asks for the install folder (default `C:\Program Files\Rook`), copies Rook there, adds a `rook.cmd` launcher to the system PATH, checks the install, can download and install Ollama from ollama.com, and pulls the models you tick (optional). Adds an uninstaller. Needs admin rights. |
 | `site/downloads/rook-0.1.0-macos-linux.tar.gz` | macOS / Linux | Contains `install.sh`. Copies Rook to `~/.local/share/rook`, creates `~/.local/bin/rook`, adds `~/.local/bin` to your shell profile if needed, asks which models to pull (optional), and checks the install. No admin rights needed. |
 
-Both installers need Node.js 20 or newer already installed. They do not download Node.js or npm packages. The Windows setup needs admin rights for `C:\Program Files\Rook` and the system PATH; the macOS/Linux installer needs no admin rights. Models are optional; the Windows setup can install Ollama and pull them, or you can use online mode.
+Both installers need Node.js 20 or newer already installed. They do not download Node.js or npm packages. The Windows setup and the PowerShell fallback need admin rights for `C:\Program Files\Rook` and the system PATH; the macOS/Linux installer needs no admin rights. Models are optional; the Windows installers can install Ollama and pull them, or you can use online mode.
 
 ### Windows setup .exe
 
@@ -95,6 +95,30 @@ What the setup writes:
 - If no config exists yet: `%USERPROFILE%\.rook\config.json`, with the first ticked model as the offline default (only when it is not `qwen3:4b`).
 
 To remove Rook, open Apps & features and uninstall **Rook**, or run `uninstall.exe` in the install folder. Uninstall puts the system PATH back as it was. Ollama stays installed; remove it from Apps & features if you do not want it.
+
+### Windows PowerShell fallback
+
+Use this when you cannot run the setup `.exe`. It does the same install from this repository folder.
+
+```powershell
+# In PowerShell as Administrator:
+powershell -NoProfile -ExecutionPolicy Bypass -File .\site\installer\windows\install.ps1
+```
+
+- Needs admin rights. It writes to `C:\Program Files\Rook` and to the system PATH.
+- Asks for the install folder. The default is `C:\Program Files\Rook`.
+- Installs Ollama from ollama.com when Ollama is missing, and starts it. If Ollama is already installed, it skips this step.
+- Adds `<install folder>\bin` to the system PATH, writes `HKLM\Software\Rook`, and adds a Rook entry in Apps & features.
+- Writes `<install folder>\uninstall.ps1` and `uninstall.cmd`. Run `uninstall.cmd` as Administrator to remove Rook. It puts the system PATH back as it was.
+- Asks which models to pull. If Ollama is missing or a download fails, it writes `<install folder>\pull-models.cmd`.
+
+Set variables to skip a prompt:
+
+```powershell
+$env:ROOK_INSTALL_DIR = "D:\Apps\Rook"   # skip the folder prompt
+$env:ROOK_MODELS = "qwen3:4b,qwen3:8b"   # skip the model prompt (use "none" for no models)
+$env:ROOK_SKIP_OLLAMA = "1"              # skip the Ollama install
+```
 
 ### macOS / Linux archive
 
@@ -468,7 +492,7 @@ test/                                 Protocol, tool, agent, and CLI tests
 brand/                                Logos, banner, brand guide, tone of voice, brand board
 site/                                 Installer website: download page, styles, assets, installer sources, downloads
 site/installer/windows/rook-setup.nsi NSIS 3 script for the Windows setup .exe
-site/installer/windows/install.ps1    Manual PowerShell fallback installer
+site/installer/windows/install.ps1    PowerShell fallback installer (admin, folder prompt, Ollama)
 site/installer/unix/install.sh        macOS / Linux installer
 scripts/build-installers.mjs          Build script for the installer archives
 ```

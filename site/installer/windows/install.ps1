@@ -1,11 +1,25 @@
 # Rook installer for Windows (manual fallback).
-# Use the Rook setup .exe when you can. This script does the same install
-# from an unpacked bundle: copies Rook to %LOCALAPPDATA%\Programs\Rook,
-# adds a "rook" command to the user PATH, and can pull optional local models.
-# Requires Node.js 20 or newer. No admin rights needed.
+# Use the Rook setup .exe when you can. This script does the same install from an
+# unpacked bundle. Run it as Administrator: the default folder is
+# C:\Program Files\Rook, and the installer writes the system PATH.
+# It asks for the install folder, copies Rook there, adds a "rook" command to the
+# system PATH, installs Ollama from ollama.com when Ollama is missing, and can
+# pull optional local models. It also writes an uninstaller to the install folder.
+# Set ROOK_INSTALL_DIR to skip the folder prompt.
+# Set ROOK_SKIP_OLLAMA=1 to skip the Ollama install.
+# Requires Node.js 20 or newer.
+
+param(
+    [string]$InstallDir = ''
+)
 
 $ErrorActionPreference = 'Stop'
 $MinNodeMajor = 20
+$OllamaUrl = 'https://ollama.com/download/OllamaSetup.exe'
+$DefaultInstallDir = Join-Path $env:ProgramFiles 'Rook'
+$RookKey = 'HKLM:\Software\Rook'
+$UninstallKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Rook'
+$EnvKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
 
 $ModelChoices = @(
     @{ Key = '1'; Name = 'qwen3:4b'; Size = '2.6 GB' },
@@ -22,11 +36,113 @@ function Stop-WithError {
     exit 1
 }
 
+function Find-Ollama {
+    $command = Get-Command ollama -ErrorAction SilentlyContinue
+    if ($null -ne $command) {
+        return $command.Source
+    }
+    $candidates = @()
+    if ($env:LOCALAPPDATA) { $candidates += Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama.exe' }
+    if ($env:ProgramFiles) { $candidates += Join-Path $env:ProgramFiles 'Ollama\ollama.exe' }
+    if (${env:ProgramFiles(x86)}) { $candidates += Join-Path ${env:ProgramFiles(x86)} 'Ollama\ollama.exe' }
+    if ($env:ProgramW6432) { $candidates += Join-Path $env:ProgramW6432 'Ollama\ollama.exe' }
+    foreach ($candidate in $candidates) {
+        if (Test-Path $candidate) {
+            return $candidate
+        }
+    }
+    return ''
+}
+
+function Start-OllamaApp {
+    $apps = @()
+    if ($env:LOCALAPPDATA) { $apps += Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama app.exe' }
+    if ($env:ProgramFiles) { $apps += Join-Path $env:ProgramFiles 'Ollama\ollama app.exe' }
+    if (${env:ProgramFiles(x86)}) { $apps += Join-Path ${env:ProgramFiles(x86)} 'Ollama\ollama app.exe' }
+    if ($env:ProgramW6432) { $apps += Join-Path $env:ProgramW6432 'Ollama\ollama app.exe' }
+    foreach ($app in $apps) {
+        if (Test-Path $app) {
+            # Start Ollama so model pulls can reach the local server.
+            try { Start-Process -FilePath $app | Out-Null } catch { }
+            Start-Sleep -Seconds 4
+            return $true
+        }
+    }
+    return $false
+}
+
+function Install-OllamaIfMissing {
+    $ollama = Find-Ollama
+    if ($ollama) {
+        Write-Host 'Ollama is already installed. Skipped the Ollama install.' -ForegroundColor Cyan
+        return $ollama
+    }
+    if ($env:ROOK_SKIP_OLLAMA -eq '1') {
+        Write-Host 'Skipped the Ollama install (ROOK_SKIP_OLLAMA=1).' -ForegroundColor Yellow
+        return ''
+    }
+    $setup = Join-Path $env:TEMP 'OllamaSetup-rook.exe'
+    if (Test-Path $setup) {
+        Remove-Item -Force $setup
+    }
+    Write-Host "Downloading Ollama from $OllamaUrl ..." -ForegroundColor Cyan
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest -Uri $OllamaUrl -OutFile $setup -UseBasicParsing
+    } catch {
+        Write-Host "Could not download Ollama. Check your internet connection. $($_.Exception.Message)" -ForegroundColor Yellow
+        return ''
+    }
+    Write-Host 'Installing Ollama. This can take a minute.' -ForegroundColor Cyan
+    try {
+        Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait | Out-Null
+    } catch {
+        # Try the plain silent flag below.
+    }
+    $ollama = Find-Ollama
+    if (-not $ollama) {
+        try { Start-Process -FilePath $setup -ArgumentList '/S' -Wait | Out-Null } catch { }
+        $ollama = Find-Ollama
+    }
+    Remove-Item -Force -ErrorAction SilentlyContinue $setup
+    if ($ollama) {
+        Write-Host "Ollama is ready: $ollama" -ForegroundColor Green
+    } else {
+        Write-Host 'The Ollama install did not finish. Install it from https://ollama.com/download.' -ForegroundColor Yellow
+    }
+    return $ollama
+}
+
+try {
+    $currentIdentity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $currentPrincipal = New-Object Security.Principal.WindowsPrincipal($currentIdentity)
+    $isAdmin = $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+} catch {
+    $isAdmin = $false
+}
+if (-not $isAdmin) {
+    Write-Host ''
+    Write-Host 'Rook setup needs admin rights.' -ForegroundColor Yellow
+    Write-Host 'It installs to C:\Program Files\Rook by default and changes the system PATH.'
+    Write-Host 'Open PowerShell as Administrator (right-click PowerShell, then Run as administrator),'
+    Write-Host 'then run install-windows.cmd again.'
+    Write-Host ''
+    exit 1
+}
+
 $BundleDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SourceApp = Join-Path $BundleDir 'app'
 if (-not (Test-Path (Join-Path $SourceApp 'bin\rook.js'))) {
-    Stop-WithError 'The app folder is missing. Extract the whole zip again and retry.'
+    Stop-WithError 'The app folder is missing. Extract the whole bundle again and retry.'
 }
+
+$appVersion = '0.1.0'
+try {
+    $appVersion = [string]((Get-Content (Join-Path $SourceApp 'package.json') -Raw | ConvertFrom-Json).version)
+} catch {
+    $appVersion = '0.1.0'
+}
+if (-not $appVersion) { $appVersion = '0.1.0' }
 
 $nodeCommand = Get-Command node -ErrorAction SilentlyContinue
 if ($null -eq $nodeCommand) {
@@ -55,17 +171,39 @@ if ($nodeMajor -lt $MinNodeMajor) {
     exit 1
 }
 
-$installDir = Join-Path $env:LOCALAPPDATA 'Programs\Rook'
+# Pick the install folder. Default: C:\Program Files\Rook.
 if ($env:ROOK_INSTALL_DIR) {
     $installDir = $env:ROOK_INSTALL_DIR
+} elseif ($InstallDir) {
+    $installDir = $InstallDir
+} else {
+    $installDir = $DefaultInstallDir
+    $canAsk = [Environment]::UserInteractive -and -not [Console]::IsInputRedirected
+    if ($canAsk) {
+        Write-Host ''
+        Write-Host "Rook installs to $DefaultInstallDir by default." -ForegroundColor Cyan
+        $answer = Read-Host "Install folder (Enter for $DefaultInstallDir)"
+        if ($null -ne $answer -and $answer.Trim()) {
+            $installDir = $answer.Trim().Trim('"')
+        }
+    }
 }
-$installDir = [System.IO.Path]::GetFullPath($installDir)
+try {
+    $installDir = [System.IO.Path]::GetFullPath($installDir).TrimEnd('\')
+} catch {
+    Stop-WithError "The install folder is not valid: $installDir"
+}
+if ($installDir -match '^[A-Za-z]:$') {
+    Stop-WithError 'Choose a folder inside a drive, not the drive itself.'
+}
+
 $binDir = Join-Path $installDir 'bin'
 $targetApp = Join-Path $installDir 'app'
 $launcherPath = Join-Path $binDir 'rook.cmd'
 
 Write-Host ''
 Write-Host "Installing Rook for Node.js $nodeVersion..." -ForegroundColor Cyan
+Write-Host "  Folder: $installDir"
 
 try {
     New-Item -ItemType Directory -Force -Path $installDir | Out-Null
@@ -83,13 +221,13 @@ try {
     Stop-WithError "Could not copy the files. $($_.Exception.Message)"
 }
 
-# Add the bin folder to the user PATH. No admin rights are needed.
+# Add the bin folder to the system PATH. Admin rights are needed for this.
 $pathUpdated = $false
 try {
-    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-    if ($null -eq $userPath) { $userPath = '' }
+    $oldPath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    if ($null -eq $oldPath) { $oldPath = '' }
     $alreadyOnPath = $false
-    foreach ($entry in $userPath.Split(';', [System.StringSplitOptions]::RemoveEmptyEntries)) {
+    foreach ($entry in $oldPath.Split(';', [System.StringSplitOptions]::RemoveEmptyEntries)) {
         $clean = $entry.Trim().Trim('"')
         if (-not $clean) { continue }
         try {
@@ -103,19 +241,77 @@ try {
             # Ignore malformed PATH entries.
         }
     }
+    New-Item -Path $RookKey -Force | Out-Null
     if (-not $alreadyOnPath) {
-        if ($userPath.Trim()) {
-            $newPath = $userPath.TrimEnd(';') + ';' + $binDir
+        if ($oldPath.Trim()) {
+            $newPath = $oldPath.TrimEnd(';') + ';' + $binDir
         } else {
             $newPath = $binDir
         }
-        [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
+        # Keep the old PATH so the uninstaller can put it back.
+        New-ItemProperty -Path $RookKey -Name 'OldPath' -Value $oldPath -PropertyType ExpandString -Force | Out-Null
+        [Environment]::SetEnvironmentVariable('Path', $newPath, 'Machine')
         $pathUpdated = $true
     }
     $env:Path = "$binDir;$env:Path"
 } catch {
-    Write-Host "Warning: could not update the user PATH. $($_.Exception.Message)" -ForegroundColor Yellow
+    Write-Host "Warning: could not update the system PATH. $($_.Exception.Message)" -ForegroundColor Yellow
     Write-Host "You can still run Rook with: $launcherPath"
+}
+
+# Record the install for Apps & features.
+try {
+    New-ItemProperty -Path $RookKey -Name 'InstallDir' -Value $installDir -PropertyType String -Force | Out-Null
+    New-Item -Path $UninstallKey -Force | Out-Null
+    New-ItemProperty -Path $UninstallKey -Name 'DisplayName' -Value "Rook $appVersion" -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $UninstallKey -Name 'DisplayVersion' -Value $appVersion -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $UninstallKey -Name 'Publisher' -Value 'Rook' -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $UninstallKey -Name 'InstallLocation' -Value $installDir -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $UninstallKey -Name 'UninstallString' -Value ('"' + (Join-Path $installDir 'uninstall.cmd') + '"') -PropertyType String -Force | Out-Null
+} catch {
+    Write-Host "Warning: could not write the uninstall entry. $($_.Exception.Message)" -ForegroundColor Yellow
+}
+
+# Write the uninstaller. It puts the system PATH back as it was.
+$uninstallScript = @'
+# Removes Rook. Run PowerShell as Administrator.
+$ErrorActionPreference = 'Stop'
+$installDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$binDir = Join-Path $installDir 'bin'
+$envKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
+$oldPath = ''
+try {
+    $oldPath = [string](Get-ItemProperty -Path 'HKLM:\Software\Rook' -Name OldPath -ErrorAction Stop).OldPath
+} catch {
+    $oldPath = ''
+}
+$current = [string][Environment]::GetEnvironmentVariable('Path', 'Machine')
+if ($oldPath) {
+    if ($current -ieq ($oldPath + ';' + $binDir)) {
+        Set-ItemProperty -Path $envKey -Name 'Path' -Value $oldPath
+    }
+} elseif ($current -ieq $binDir) {
+    Remove-ItemProperty -Path $envKey -Name 'Path' -ErrorAction SilentlyContinue
+}
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $installDir 'app')
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $binDir
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $installDir 'pull-models.cmd')
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $installDir 'uninstall.ps1')
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $installDir 'uninstall.cmd')
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue 'HKLM:\Software\Rook'
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Rook'
+Write-Host 'Rook was removed. Ollama was not changed.'
+'@
+try {
+    Set-Content -Path (Join-Path $installDir 'uninstall.ps1') -Value $uninstallScript -Encoding Ascii
+    $uninstallCmd = @(
+        '@echo off',
+        'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0uninstall.ps1"',
+        'pause'
+    )
+    Set-Content -Path (Join-Path $installDir 'uninstall.cmd') -Value $uninstallCmd -Encoding Ascii
+} catch {
+    Write-Host "Warning: could not write the uninstaller. $($_.Exception.Message)" -ForegroundColor Yellow
 }
 
 # Optional local models. Choose none with ROOK_MODELS=none.
@@ -123,7 +319,7 @@ $selectedModels = @()
 $selection = ''
 if ($env:ROOK_MODELS) {
     $selection = $env:ROOK_MODELS
-} elseif ([Environment]::UserInteractive) {
+} elseif ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
     Write-Host ''
     Write-Host 'Models are optional. Rook also works online without local models.' -ForegroundColor Cyan
     foreach ($choice in $ModelChoices) {
@@ -151,13 +347,21 @@ if ($selection -and $selection -notmatch '^(n|none|0|5)$') {
 }
 $selectedModels = @($selectedModels | Select-Object -Unique)
 
+# Install Ollama when it is missing. The setup .exe does the same.
+Write-Host ''
+$ollamaExe = Install-OllamaIfMissing
+if ($ollamaExe) {
+    if (-not (Start-OllamaApp)) {
+        Write-Host 'Start the Ollama app if a model download fails, then run pull-models.cmd.' -ForegroundColor Yellow
+    }
+}
+
 $pullLater = @()
 $ollamaMissing = $false
 if ($selectedModels.Count -gt 0) {
-    $ollama = Get-Command ollama -ErrorAction SilentlyContinue
-    if ($null -eq $ollama) {
+    if (-not $ollamaExe) {
         $ollamaMissing = $true
-        $pullLater += $selectedModels
+        foreach ($model in $selectedModels) { $pullLater += $model }
         Write-Host ''
         Write-Host 'Ollama is not installed. Models need Ollama.' -ForegroundColor Yellow
         Write-Host 'Install it from https://ollama.com/download, then run pull-models.cmd.'
@@ -165,10 +369,16 @@ if ($selectedModels.Count -gt 0) {
         foreach ($model in $selectedModels) {
             Write-Host ''
             Write-Host "Downloading model $model. This can take several minutes." -ForegroundColor Cyan
-            & ollama pull $model
-            if ($LASTEXITCODE -ne 0) {
-                $pullLater += $model
+            & $ollamaExe pull $model
+            $pullFailed = ($LASTEXITCODE -ne 0)
+            if ($pullFailed) {
+                # Ollama may still be starting. Wait and try once more.
+                Write-Host "Retrying model $model after a short wait..." -ForegroundColor Yellow
+                Start-Sleep -Seconds 5
+                & $ollamaExe pull $model
+                $pullFailed = ($LASTEXITCODE -ne 0)
             }
+            if ($pullFailed) { $pullLater += $model }
         }
     }
 }
@@ -178,8 +388,12 @@ if ($pullLater.Count -gt 0) {
     $lines = @('@echo off', 'echo Pulling the Rook models you picked. This can take several minutes.')
     foreach ($model in $pullLater) { $lines += "ollama pull $model" }
     $lines += 'pause'
-    Set-Content -Path $pullScript -Value $lines -Encoding Ascii
-    Write-Host "Wrote $pullScript" -ForegroundColor Yellow
+    try {
+        Set-Content -Path $pullScript -Value $lines -Encoding Ascii
+        Write-Host "Wrote $pullScript" -ForegroundColor Yellow
+    } catch {
+        Write-Host "Warning: could not write $pullScript. $($_.Exception.Message)" -ForegroundColor Yellow
+    }
 }
 
 # Make the first picked model the default offline model when there is no config yet.
@@ -211,7 +425,7 @@ Write-Host "  Version:  $($version.Trim())"
 Write-Host "  Location: $targetApp"
 Write-Host "  Command:  $launcherPath"
 if ($pathUpdated) {
-    Write-Host "  PATH:     Added $binDir to your user PATH."
+    Write-Host "  PATH:     Added $binDir to the system PATH."
 }
 Write-Host ''
 Write-Host 'Next steps:'
@@ -226,4 +440,5 @@ if ($ollamaMissing) {
     Write-Host ''
     Write-Host "Models still need Ollama. After you install it, run: $pullScript" -ForegroundColor Yellow
 }
+Write-Host "To remove Rook later, run uninstall.cmd in $installDir as Administrator."
 Write-Host ''
