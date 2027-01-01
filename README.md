@@ -10,7 +10,7 @@ Rook is an agentic terminal assistant for PCs and laptops. Give it a task in pla
 - **Online:** use BytePlus ModelArk or any OpenAI-compatible cloud API. Rook picks online mode when an online key is set.
 - **Zero runtime dependencies:** only Node.js 20 or newer. No packages to install for offline use.
 - **Small, visible tool set:** list files, read, write, replace, search, and run a command.
-- **Easy setup:** a Windows setup `.exe` (pick the folder, install Ollama, pick models) and a macOS/Linux archive.
+- **Easy setup:** a Windows setup `.exe` or portable `.zip` (pick the folder, install Ollama, pick models), a macOS/Linux archive, winget manifests, and `rook uninstall`.
 
 Start on the [download page](https://rook-site-six.vercel.app/download.html) for the 3, 2, 1 steps and the model checker.
 
@@ -69,10 +69,11 @@ Start on the [download page](https://rook-site-six.vercel.app/download.html) for
 
 | File | Platform | What it does |
 | --- | --- | --- |
-| `site/downloads/rook-0.1.0-windows-setup.exe` | Windows 10/11 | Setup `.exe`. Asks for the install folder (default `C:\Program Files\Rook`), copies Rook there, adds a `rook.cmd` launcher to the system PATH, checks the install, can download and install Ollama from ollama.com, and pulls the models you tick (optional). Adds an uninstaller. Needs admin rights. |
+| `site/downloads/rook-0.1.0-windows-setup.exe` | Windows 10/11 | Setup `.exe`. Asks for the install folder (default `C:\Program Files\Rook`), copies Rook there, adds a `rook.cmd` launcher to the system PATH, adds Start Menu shortcuts, checks the install, can download and install Ollama from ollama.com (or reuse a local `OllamaSetup.exe`), and pulls the models you tick (optional). Adds an uninstaller. Needs admin rights. |
+| `site/downloads/rook-0.1.0-windows.zip` | Windows 10/11 | Portable fallback `.zip`. Contains `install.ps1`, `install-windows.cmd`, `bin/rook.cmd`, and the app. Run `install-windows.cmd` as Administrator, run `install.ps1 -UserScope` with no admin rights, or run `bin/rook.cmd` without installing. |
 | `site/downloads/rook-0.1.0-macos-linux.tar.gz` | macOS / Linux | Contains `install.sh`. Copies Rook to `~/.local/share/rook`, creates `~/.local/bin/rook`, adds `~/.local/bin` to your shell profile if needed, asks which models to pull (optional), and checks the install. No admin rights needed. |
 
-Both installers need Node.js 20 or newer already installed. They do not download Node.js or npm packages. The Windows setup and the PowerShell fallback need admin rights for `C:\Program Files\Rook` and the system PATH; the macOS/Linux installer needs no admin rights. Models are optional; the Windows installers can install Ollama and pull them, or you can use online mode.
+All installers need Node.js 20 or newer already installed. They do not download Node.js or npm packages. The Windows setup and the machine-wide PowerShell install need admin rights for `C:\Program Files\Rook` and the system PATH; the macOS/Linux installer and the PowerShell `-UserScope` install need no admin rights. Models are optional; the Windows installers can install Ollama and pull them, or you can use online mode. To remove an installed copy on any system, run `rook uninstall`.
 
 ### Windows setup .exe
 
@@ -80,21 +81,22 @@ Both installers need Node.js 20 or newer already installed. They do not download
 2. **Install folder page.** The default is `C:\Program Files\Rook`. Type another folder if you want one, for example `D:\Apps\Rook`.
 3. **Components page.**
    - **Rook agent (required):** the app files and the `rook` command.
-   - **Ollama (recommended for local models):** the setup downloads `OllamaSetup.exe` from ollama.com, installs it without a window, and starts it. If Ollama is already installed, the setup skips this step.
+   - **Ollama (recommended for local models):** the setup installs Ollama without a window and starts it. If Ollama is already installed, the setup skips this step. If `OllamaSetup.exe` is next to the setup `.exe` or in `%TEMP%`, the setup uses that file and skips the download.
    - **Models:** tick one or more, or tick none. Each model downloads with Ollama during setup.
-4. **Install page.** The setup copies the files, adds `<install folder>\bin` to the system PATH, checks `rook --version`, installs Ollama, and pulls the ticked models.
+4. **Install page.** The setup copies the files, adds `<install folder>\bin` to the system PATH, adds Start Menu shortcuts (**Rook** and **Uninstall Rook**), checks `rook --version`, installs Ollama, and pulls the ticked models.
 5. **Finish.** Open a new terminal to load the new PATH.
 
 What the setup writes:
 
 - App files: `<install folder>\app`
 - Command: `<install folder>\bin\rook.cmd`
+- Start Menu: `Rook\Rook.lnk` and `Rook\Uninstall Rook.lnk`
 - Uninstaller: `<install folder>\uninstall.exe`
 - Registry: `HKLM\Software\Rook` and an entry in Apps & features
 - If a model download fails or Ollama is missing: `<install folder>\pull-models.cmd`. Install Ollama, then run that file to pull the models.
 - If no config exists yet: `%USERPROFILE%\.rook\config.json`, with the first ticked model as the offline default (only when it is not `qwen3:4b`).
 
-To remove Rook, open Apps & features and uninstall **Rook**, or run `uninstall.exe` in the install folder. Uninstall puts the system PATH back as it was. Ollama stays installed; remove it from Apps & features if you do not want it.
+To remove Rook, run `rook uninstall` in a new terminal, open Apps & features and uninstall **Rook**, or run `uninstall.exe` in the install folder. Uninstall puts the system PATH back as it was and removes the Start Menu shortcuts. Ollama stays installed; remove it from Apps & features if you do not want it.
 
 ### Windows PowerShell fallback
 
@@ -107,12 +109,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\site\installer\windows\ins
 
 - Needs admin rights. It writes to `C:\Program Files\Rook` and to the system PATH.
 - Asks for the install folder. The default is `C:\Program Files\Rook`.
-- Installs Ollama from ollama.com when Ollama is missing, and starts it. If Ollama is already installed, it skips this step.
-- Adds `<install folder>\bin` to the system PATH, writes `HKLM\Software\Rook`, and adds a Rook entry in Apps & features.
-- Writes `<install folder>\uninstall.ps1` and `uninstall.cmd`. Run `uninstall.cmd` as Administrator to remove Rook. It puts the system PATH back as it was.
+- Installs Ollama from ollama.com when Ollama is missing, and starts it. If Ollama is already installed, it skips this step. If `OllamaSetup.exe` is next to `install.ps1` or in `%TEMP%`, it uses that file instead of downloading.
+- Adds `<install folder>\bin` to the system PATH, adds Start Menu shortcuts (**Rook** and **Uninstall Rook**), writes `HKLM\Software\Rook`, and adds a Rook entry in Apps & features.
+- Writes `<install folder>\uninstall.ps1` and `uninstall.cmd`. Run `rook uninstall`, run `uninstall.cmd` as Administrator, or use Apps & features to remove Rook. It puts the system PATH back as it was and removes the shortcuts.
 - Asks which models to pull. If Ollama is missing or a download fails, it writes `<install folder>\pull-models.cmd`.
 
 Set variables to skip a prompt:
+
+No admin rights? Install for your user only. This uses `%LOCALAPPDATA%\Programs\Rook`, your user PATH, `HKCU\Software\Rook`, and a Start Menu shortcut in your own profile. It has no UAC prompt.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\site\installer\windows\install.ps1 -UserScope
+```
+
+Or set `$env:ROOK_USER_SCOPE = "1"` before you run the script.
 
 ```powershell
 $env:ROOK_INSTALL_DIR = "D:\Apps\Rook"   # skip the folder prompt
@@ -135,7 +145,15 @@ ROOK_MODELS="qwen3:4b,qwen3:8b" sh install.sh
 ROOK_MODELS=none sh install.sh
 ```
 
-Uninstall: delete `~/.local/share/rook`, `~/.local/bin/rook`, and the Rook block in your shell profile.
+Uninstall:
+
+```bash
+rook uninstall                 # asks first
+rook uninstall --yes           # for scripts
+rook uninstall --yes --purge   # also remove ~/.rook (your config)
+```
+
+`rook uninstall` removes `~/.local/share/rook`, the `~/.local/bin/rook` launcher, and the `# rook path` block in your shell profile. It keeps your config in `~/.rook` unless you add `--purge`. Ollama and local models are not changed.
 
 ### Model choices
 
@@ -175,7 +193,14 @@ python3 -m http.server 8000 --directory site
 npm run build:installers
 ```
 
-The Windows `.exe` is built with NSIS 3 (`makensis`). Install NSIS or set `MAKENSIS=/path/to/makensis` (and `NSISDIR` if needed). The Unix archive is built by `scripts/build-installers.mjs` with no third-party packages. The Unix installer is tested with a clean install. The Windows `.exe` build is checked by NSIS, but the `.exe` needs a Windows machine to run.
+The build writes three downloads and the winget manifests:
+
+- `site/downloads/rook-0.1.0-windows-setup.exe` — NSIS 3 setup. Install NSIS or set `MAKENSIS=/path/to/makensis` (and `NSISDIR` if needed). On Debian or Ubuntu, `sh scripts/install-nsis.sh` gets the pinned NSIS 3.13 without root access.
+- `site/downloads/rook-0.1.0-macos-linux.tar.gz` — Unix installer archive.
+- `site/downloads/rook-0.1.0-windows.zip` — portable Windows fallback (`install.ps1`, `install-windows.cmd`, `bin/rook.cmd`, app).
+- `packaging/winget/manifests/r/Rook/Rook/0.1.0/` — winget manifests with the setup `.exe` SHA256.
+
+The archives, zip, and manifests are written by `scripts/build-installers.mjs` with no third-party packages. The Unix installer and `rook uninstall` are tested with clean installs. The Windows `.exe` build is checked by NSIS and by CI, but the `.exe` needs a Windows machine to run.
 
 ## Brand kit
 
@@ -346,6 +371,7 @@ When you start `rook` with no task, it opens a session in the current folder.
 | `/mode offline\|online` | Switch the model profile |
 | `/clear` | Clear the conversation |
 | `/doctor` | Check the active endpoint and model |
+| `/models` | List the models on the active endpoint |
 | `/exit` or `/quit` | Leave Rook |
 
 Any other text is sent to Rook as a task. Use the up and down arrow keys for input history.
@@ -360,6 +386,7 @@ Any other text is sent to Rook as a task. Use the up and down arrow keys for inp
 | `--base-url <url>` | Use another OpenAI-compatible base URL |
 | `--max-steps <n>` | Limit model steps per task (1–200, default 16) |
 | `-y`, `--yes` | Approve file writes and commands without asking |
+| `--purge` | With `uninstall`: remove the config folder too |
 | `--no-color` | Disable color |
 | `--no-spinner` | Disable the waiting spinner |
 | `-h`, `--help` | Show help |
@@ -372,7 +399,9 @@ Any other text is sent to Rook as a task. Use the up and down arrow keys for inp
 | `rook` | Interactive session in the current folder |
 | `rook "task"` | One task, then exit |
 | `rook doctor` | Check Node.js, workspace access, config, key, endpoint, and model |
+| `rook models` | List the models on the active endpoint and mark the current one |
 | `rook config` | Show the config file and both profiles |
+| `rook uninstall` | Remove an installed copy of Rook. Asks first; add `--yes` for scripts, `--purge` to remove the config too |
 | `rook help` | Show CLI help |
 
 ## Tools
@@ -442,6 +471,9 @@ The first run creates `~/.rook/config.json` (or `ROOK_HOME/config.json` if `ROOK
 | Model download failed during setup | Install Ollama from [ollama.com/download](https://ollama.com/download), open a new terminal, then run `pull-models.cmd` in the install folder (Windows) or `pull-models.sh` on macOS/Linux. |
 | Ollama install failed during Windows setup | Check your internet connection. Run the setup again, or install Ollama by hand from [ollama.com/download](https://ollama.com/download). |
 | `rook doctor --online` says the key is missing | Set `ARK_API_KEY` as shown in [Online setup](#online-setup-byteplus-modelark), then open a new terminal. |
+| `rook uninstall` says Rook is not installed | Run it from the installed `rook` command. It does not remove a repo or an unpacked bundle. |
+| Windows shows a SmartScreen or unknown publisher warning for the setup `.exe` | The setup `.exe` is unsigned unless you sign it. See [Code signing](#code-signing-optional). |
+| The Windows setup cannot download Ollama | Download `OllamaSetup.exe` from [ollama.com/download](https://ollama.com/download), put it next to the setup `.exe`, then run the setup again. |
 | The model returns bad JSON | Small local models can struggle. Try again, switch to a larger model with `/model`, or use online mode. |
 | A write or command was denied | Rook asks before each change. Run the task again and answer `y`, or use `--yes` on purpose. |
 | Windows setup asks for admin | That is expected: the default folder `C:\Program Files\Rook` and the system PATH need it. |
@@ -470,11 +502,38 @@ The first run creates `~/.rook/config.json` (or `ROOK_HOME/config.json` if `ROOK
 
 ```bash
 npm run check            # syntax check all source files
-npm test                 # 32 tests: protocol, tools, agent loop, CLI
-npm run build:installers # rebuild the website downloads (Windows .exe needs NSIS / makensis)
+npm test                 # protocol, tools, agent, CLI, installer, and uninstall tests
+npm run build:installers # rebuild the downloads and winget manifests (needs NSIS / makensis)
 ```
 
 The tests use a local mock OpenAI-compatible server. They do not call a live Ollama or BytePlus endpoint. To check a live endpoint, run `rook doctor --offline` or `rook doctor --online`.
+
+### CI and tests
+
+`.github/workflows/test.yml` runs `npm run check` and `npm test` on Ubuntu, macOS, and Windows runners. A second job builds the installers on Ubuntu with pinned tools: `scripts/install-nsis.sh` installs NSIS 3.13 and `scripts/install-pwsh.sh` installs PowerShell 7.4.6. That keeps the `.exe` build repeatable.
+
+- **macOS and Linux tests** run the real `install.sh` in a clean `HOME`, then test `rook uninstall` (refusal without `--yes`, removal with `--yes`, and `--purge`).
+- **Windows tests** parse `install.ps1` and the generated uninstaller with PowerShell. With `ROOK_TEST_INSTALL=1` on a clean runner, they also run `install.ps1 -UserScope` into a temp folder, run `rook.cmd --version`, check the Start Menu shortcuts, then run `rook uninstall --yes` and check that the files and user PATH entry are gone.
+- The tests do not run the NSIS setup `.exe`. CI checks that `.exe` builds, is a PE file, and has the expected names and flags.
+
+### Code signing (optional)
+
+The Windows setup `.exe` is unsigned by default, so Windows can show a SmartScreen warning. To sign it, set these variables before `npm run build:installers`:
+
+| Variable | What it is |
+| --- | --- |
+| `ROOK_SIGN_CERT` | Path to a `.pfx` code-signing certificate |
+| `ROOK_SIGN_CERT_BASE64` | Base64 of the `.pfx` (used when there is no file path, for example in CI) |
+| `ROOK_SIGN_PASSWORD` | Password for the `.pfx` |
+| `ROOK_SIGNTOOL` | Optional path to `signtool.exe` on Windows |
+| `ROOK_OSSLSIGNCODE` | Optional path to `osslsigncode` on Linux or macOS |
+| `ROOK_SIGN_TIMESTAMP` | Optional timestamp URL (default `http://timestamp.digicert.com`) |
+
+The build tries `signtool` first, then `osslsigncode`. It stops with an error when a certificate is set but neither tool is found. The winget SHA256 is taken after signing. In GitHub Actions, save `ROOK_SIGN_CERT_BASE64` and `ROOK_SIGN_PASSWORD` as repository secrets. The build workflow installs `osslsigncode` and signs the `.exe` when the secrets are set. Never put a certificate or password in the repo.
+
+### winget
+
+Each build writes winget manifests to `packaging/winget/manifests/r/Rook/Rook/0.1.0/`. The installer URL points at `https://rook-site-six.vercel.app/downloads/...` by default; set `ROOK_DOWNLOAD_BASE_URL` to use another host. See [`packaging/winget/README.md`](packaging/winget/README.md) for `winget validate`, a local install test, and how to submit the package to `microsoft/winget-pkgs`.
 
 ### Project layout
 
@@ -487,14 +546,19 @@ src/prompt.js                         System prompt built from tool specs, plus 
 src/providers.js                      OpenAI-compatible chat and model-list client
 src/tools.js                          Workspace tools and path safety
 src/config.js                         Config load, merge, and profile selection
+src/uninstall.js                      Install detection and uninstall for Windows, macOS, and Linux
 src/ui.js                             Terminal brand, colors, spinner, events
-test/                                 Protocol, tool, agent, and CLI tests
+test/                                 Protocol, tool, agent, CLI, installer, and uninstall tests
 brand/                                Logos, banner, brand guide, tone of voice, brand board
 site/                                 Installer website: download page, styles, assets, installer sources, downloads
 site/installer/windows/rook-setup.nsi NSIS 3 script for the Windows setup .exe
 site/installer/windows/install.ps1    PowerShell fallback installer (admin, folder prompt, Ollama)
 site/installer/unix/install.sh        macOS / Linux installer
-scripts/build-installers.mjs          Build script for the installer archives
+scripts/build-installers.mjs          Build script for the .exe, archives, zip, winget manifests, and signing
+scripts/install-nsis.sh               Install pinned NSIS 3.13 for local builds and CI
+scripts/install-pwsh.sh               Install pinned PowerShell 7.4.6 for Linux CI
+packaging/winget/                     winget manifests (written by the build) and submission notes
+.github/workflows/test.yml            CI: tests on Ubuntu, macOS, Windows; installer build
 ```
 
 ## Brand in one line

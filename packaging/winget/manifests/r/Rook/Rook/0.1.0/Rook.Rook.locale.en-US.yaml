@@ -1,0 +1,15 @@
+# Created by scripts/build-installers.mjs. Do not edit by hand.
+PackageIdentifier: Rook.Rook
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: Rook
+PublisherUrl: https://github.com/Yahya-tech-AI/rook
+PackageName: Rook
+License: See repository
+LicenseUrl: https://github.com/Yahya-tech-AI/rook
+ShortDescription: An agentic terminal coding assistant that works offline and online.
+Description: Rook is an agent in your terminal. Give it a task in plain language. It inspects your project, edits files, runs checks, and asks before it writes files or runs commands. Use a local model with Ollama for offline mode, or an OpenAI-compatible cloud API for online mode.
+Moniker: rook
+Tags: ai, agent, cli, coding-assistant, ollama, offline
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

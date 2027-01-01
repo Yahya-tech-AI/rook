@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Download Rook — 3, 2, 1 install</title>
-  <meta name="description" content="Download Rook for Windows as a setup .exe, or for macOS and Linux as a tar.gz. Pick optional local models with the checker, or install with Node.js.">
+  <meta name="description" content="Download Rook for Windows as a setup .exe or portable .zip, or for macOS and Linux as a tar.gz. Pick optional local models with the checker, or install with Node.js.">
   <meta name="theme-color" content="#0F1B17">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -29,7 +29,7 @@
     <div class="dl-head">
       <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Rook 0.1.0 <span class="sep">·</span> Download</p>
       <h1>Download Rook.</h1>
-      <p class="lead">Get the Windows setup <code class="on-dark">.exe</code>, or the macOS and Linux archive. Install takes 3 steps. Local models are optional. Rook also installs with Node.js alone.</p>
+      <p class="lead">Get the Windows setup <code class="on-dark">.exe</code> or portable <code class="on-dark">.zip</code>, or the macOS and Linux archive. Install takes 3 steps. Local models are optional. Rook also installs with Node.js alone.</p>
       <div class="cta-row">
         <a class="btn primary" href="downloads/rook-0.1.0-windows-setup.exe" download>
           <span class="btn-icon" aria-hidden="true">↓</span>
@@ -61,6 +61,7 @@
           <p class="step321-label">Download</p>
           <h3>Pick the file for your system.</h3>
           <p>Windows 10/11: <a href="downloads/rook-0.1.0-windows-setup.exe" download>rook-0.1.0-windows-setup.exe</a>. macOS or Linux: <a href="downloads/rook-0.1.0-macos-linux.tar.gz" download>rook-0.1.0-macos-linux.tar.gz</a>.</p>
+          <p class="step321-alt">Cannot run the <code>.exe</code>? Download the portable <a href="downloads/rook-0.1.0-windows.zip" download>rook-0.1.0-windows.zip</a>, unpack it, then run <code>install-windows.cmd</code> in that folder. Or run <code>bin\rook.cmd</code> straight from the folder without installing.</p>
           <p class="step321-alt">Only have Node.js? Skip the installer and run <code>npm install -g .</code> from the repo. See <a href="#node">the Node.js way</a>.</p>
         </article>
 
@@ -83,11 +84,11 @@ sh install.sh</code></pre>
           <pre><code>rook --offline</code></pre>
           <p>With online mode (no local models needed):</p>
           <pre><code>rook --online</code></pre>
-          <p class="step321-alt">Online mode needs <code>ARK_API_KEY</code>. Check the setup with <code>rook doctor --offline</code> or <code>rook doctor --online</code>.</p>
+          <p class="step321-alt">Online mode needs <code>ARK_API_KEY</code>. Check the setup with <code>rook doctor --offline</code> or <code>rook doctor --online</code>. See your local models with <code>rook models</code>.</p>
         </article>
       </div>
 
-      <p class="install-note">The installers need Node.js 20 or newer already installed. They do not install Node.js. The Windows setup needs admin rights (UAC prompt) and installs to the folder you pick, by default <code>C:\Program Files\Rook</code>. It can also install Ollama from ollama.com. The macOS/Linux installer needs no admin rights. To remove Rook, run <code>uninstall.exe</code> in the install folder (Windows) or delete <code>~/.local/share/rook</code> and <code>~/.local/bin/rook</code> (macOS/Linux).</p>
+      <p class="install-note">The installers need Node.js 20 or newer already installed. They do not install Node.js. The Windows setup needs admin rights (UAC prompt) and installs to the folder you pick, by default <code>C:\Program Files\Rook</code>. For your user only (no admin), run <code>install.ps1 -UserScope</code> from the portable <code>.zip</code>. The Windows setup can also install Ollama from ollama.com. The macOS/Linux installer needs no admin rights. To remove Rook, run <code>rook uninstall</code> (add <code>--yes</code> in scripts, and <code>--purge</code> to remove your config too). On Windows you can also use Apps &amp; features or <code>uninstall.exe</code> in the install folder.</p>
     </div>
   </section>
 

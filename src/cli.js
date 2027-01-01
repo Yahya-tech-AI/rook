@@ -1,18 +1,22 @@
 import fs from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 import { Agent } from './agent.js';
 import { apiKeyFor, loadConfig, resolveProfile } from './config.js';
 import { chatCompletion, listModels } from './providers.js';
 import { createTools } from './tools.js';
+import { configDirFor, detectInstall, uninstallUnix } from './uninstall.js';
 import { createUi } from './ui.js';
 
 const PACKAGE = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const VERSION = PACKAGE.version;
 const TAGLINE = 'Your command line, handled.';
+const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 class UsageError extends Error {}
 
@@ -25,6 +29,7 @@ function parseCliArgs(argv) {
     yes: false,
     color: undefined,
     spinner: undefined,
+    purge: false,
     help: false,
     version: false,
   };
@@ -45,6 +50,7 @@ function parseCliArgs(argv) {
     else if (arg === '--offline') flags.mode = 'offline';
     else if (arg === '--online') flags.mode = 'online';
     else if (arg === '-y' || arg === '--yes') flags.yes = true;
+    else if (arg === '--purge') flags.purge = true;
     else if (arg === '--no-color') flags.color = false;
     else if (arg === '--no-spinner') flags.spinner = false;
     else if (arg === '--model' || arg === '-m') {
@@ -100,7 +106,9 @@ function printHelp(ui) {
   ui.line('  rook                         Start a session in the current folder');
   ui.line('  rook "task"                  Run one task and exit');
   ui.line('  rook doctor                  Check the active endpoint, key, and model');
+  ui.line('  rook models                  List the models on the active endpoint');
   ui.line('  rook config                  Show the config file and profiles');
+  ui.line('  rook uninstall               Remove an installed copy of Rook');
   ui.line('');
   h('OPTIONS');
   ui.line('  --offline                    Use the local profile (no internet needed)');
@@ -109,6 +117,7 @@ function printHelp(ui) {
   ui.line('  --base-url <url>             Use another OpenAI-compatible API base URL');
   ui.line('  --max-steps <n>              Limit model steps per task (default 16)');
   ui.line('  -y, --yes                    Approve file writes and commands without asking');
+  ui.line('  --purge                      With uninstall: remove the config folder too');
   ui.line('  --no-color                   Disable color');
   ui.line('  --no-spinner                 Disable the waiting spinner');
   ui.line('  -h, --help                   Show this help');
@@ -320,6 +329,7 @@ function printSessionHelp(ui) {
   ui.line('  /mode offline|online      Switch the model profile');
   ui.line('  /clear                    Clear the conversation');
   ui.line('  /doctor                   Check the active endpoint and model');
+  ui.line('  /models                   List the models on the active endpoint');
   ui.line('  /exit                     Leave Rook');
   ui.line('');
   ui.line(`  ${ui.style('dim', 'Any other text is sent to Rook as a task. Use the arrow keys for history.')}`);
@@ -415,6 +425,9 @@ async function startInteractive({
           profileOverride: currentProfile,
         });
         break;
+      case '/models':
+        await runModels({ ui, profile: currentProfile });
+        break;
       case '/exit':
       case '/quit':
       case '/q':
@@ -455,6 +468,141 @@ async function startInteractive({
     rl.close();
   }
   ui.line(ui.style('dim', 'Session closed.'));
+  return 0;
+}
+
+async function runModels({ ui, profile }) {
+  ui.line('');
+  ui.line(`  ${ui.style('bold', 'Rook models')}`);
+  ui.field('Mode', profile.mode);
+  ui.field('Endpoint', profile.baseUrl);
+  if (profile.missingKey) {
+    ui.fail(`No API key for the online profile (${profile.label}).`);
+    ui.tip(`Set ${profile.apiKeyEnv || 'ROOK_API_KEY'} (or ROOK_API_KEY), then try again.`);
+    ui.line('');
+    return 1;
+  }
+  ui.note('Reading the model list...');
+  try {
+    const listed = await listModels(profile, { timeoutMs: 8000 });
+    if (!listed.ok) {
+      ui.fail(`Endpoint answered HTTP ${listed.status}: ${listed.error}`);
+      ui.line('');
+      return 1;
+    }
+    ui.line('');
+    if (listed.models.length === 0) {
+      ui.warn('The endpoint returned no models.');
+      if (profile.mode === 'offline') ui.tip(`Pull one with: ollama pull ${profile.model}`);
+    } else {
+      for (const name of listed.models) {
+        const current = name === profile.model || name === `${profile.model}:latest`;
+        ui.line(`  ${current ? ui.style('mint', '*') : ' '} ${current ? ui.style('bold', name) : name}`);
+      }
+      ui.line('');
+      ui.note(`${listed.models.length} model${listed.models.length === 1 ? '' : 's'}. * is the current model (${profile.model}).`);
+    }
+  } catch (error) {
+    ui.fail(error?.message || String(error));
+    if (error?.hint) ui.tip(error.hint);
+    ui.line('');
+    return 1;
+  }
+  ui.line('');
+  return 0;
+}
+
+async function confirmYes({ ui, question, yes, stdin = process.stdin }) {
+  if (yes) return 'yes';
+  if (!stdin.isTTY) {
+    ui.error('Approval needed, but stdin is not a terminal. Run: rook uninstall --yes');
+    return 'no-tty';
+  }
+  const rl = readline.createInterface({ input: stdin, output: process.stdout });
+  let answer = '';
+  try {
+    answer = await rl.question(`  ${ui.style('bold', question)} ${ui.style('dim', '[y/N]')} `);
+  } catch {
+    answer = '';
+  } finally {
+    rl.close();
+  }
+  return /^y(es)?$/i.test(answer.trim()) ? 'yes' : 'no';
+}
+
+async function runUninstall({ ui, env, flags, appRoot, home = os.homedir(), platform = process.platform }) {
+  const layout = detectInstall({ appRoot, platform, env, home });
+  if (!layout) {
+    ui.error('Rook is not installed in an install folder.');
+    ui.hint('Run `rook uninstall` from the installed rook command. A repo or an unpacked bundle is not changed.');
+    return 1;
+  }
+  ui.line('');
+  ui.line(`  ${ui.style('bold', 'Uninstall Rook')}`);
+  ui.field('Folder', displayPath(layout.installDir, env));
+  if (layout.kind === 'unix') ui.field('Command', displayPath(layout.launcher, env));
+  else ui.field('Remover', displayPath(layout.uninstaller, env));
+  if (flags.purge) ui.field('Config', 'remove too');
+  ui.line('');
+
+  const answer = await confirmYes({ ui, question: 'Remove Rook?', yes: flags.yes, stdin: process.stdin });
+  if (answer === 'no-tty') return 1;
+  if (answer === 'no') {
+    ui.line('  Nothing was removed.');
+    ui.line('');
+    return 0;
+  }
+
+  if (layout.kind === 'windows') {
+    if (flags.purge) {
+      const configDir = configDirFor({ env, home });
+      await fs.rm(configDir, { recursive: true, force: true });
+      ui.ok(`Removed config in ${displayPath(configDir, env)}`);
+    }
+    const ext = path.extname(layout.uninstaller).toLowerCase();
+    if (ext === '.exe') {
+      // NSIS: silent uninstall. The uninstaller copies itself to TEMP and finishes there.
+      const result = spawnSync(layout.uninstaller, ['/S'], { stdio: 'ignore', env });
+      if (result.error) {
+        ui.error(`Could not start ${layout.uninstaller}: ${result.error.message}`);
+        return 1;
+      }
+    } else if (ext === '.ps1') {
+      // Start the uninstaller after this process exits, so it can remove bin\rook.cmd.
+      const shell = env.ROOK_POWERSHELL || 'powershell';
+      const wrapper = path.join(os.tmpdir(), `rook-uninstall-${process.pid}.ps1`);
+      const escaped = layout.uninstaller.replace(/'/g, "''");
+      const script = [
+        `$target = Get-Process -Id ${process.pid} -ErrorAction SilentlyContinue`,
+        'if ($target) { $target.WaitForExit() }',
+        `& '${escaped}'`,
+        'Remove-Item -Force -ErrorAction SilentlyContinue $MyInvocation.MyCommand.Path',
+      ].join('\r\n');
+      await fs.writeFile(wrapper, `${script}\r\n`, 'ascii');
+      const child = spawn(shell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', wrapper], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+        env,
+      });
+      child.unref();
+    } else {
+      const comspec = env.ComSpec || 'cmd.exe';
+      spawnSync(comspec, ['/c', layout.uninstaller], { stdio: 'ignore', env });
+    }
+    ui.ok('Rook is being removed. Ollama and local models are not changed.');
+    ui.line('');
+    return 0;
+  }
+
+  const result = await uninstallUnix({ appRoot, env, home, purge: flags.purge });
+  for (const action of result.actions) ui.ok(action);
+  if (result.keptConfig) {
+    ui.note(`Kept your config in ${displayPath(result.keptConfig, env)}. Add --purge to remove it too.`);
+  }
+  ui.line('');
+  ui.line(`  ${ui.style('green bold', 'Rook was removed.')} Ollama and local models are not changed.`);
+  ui.line('');
   return 0;
 }
 
@@ -513,6 +661,12 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   }
   if (first === 'config' && positionals.length === 1) {
     return showConfig({ ui, config, configFile, created, warning, env });
+  }
+  if (first === 'models' && positionals.length === 1) {
+    return runModels({ ui, profile });
+  }
+  if (first === 'uninstall' && positionals.length === 1) {
+    return runUninstall({ ui, env, flags, appRoot: APP_ROOT });
   }
   if ((first === 'help' || first === '--help') && positionals.length === 1) {
     printHelp(ui);

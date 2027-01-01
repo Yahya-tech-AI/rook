@@ -177,6 +177,47 @@ test('online mode auto-selects when ARK_API_KEY exists, and config hides the key
   assert.doesNotMatch(result.stdout + result.stderr, /super-secret-test-key/);
 });
 
+test('rook models lists the endpoint models and marks the current one', async (t) => {
+  const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'rook-cli-')));
+  t.after(async () => fs.rm(base, { recursive: true, force: true }));
+  const mock = await startMockServer({ models: ['mock', 'other'] });
+  t.after(() => mock.close());
+
+  const result = await runCli(['--offline', '--base-url', mock.baseUrl, '--model', 'mock', 'models'], {
+    cwd: base,
+    env: { ROOK_HOME: path.join(base, 'home'), ARK_API_KEY: '', ROOK_API_KEY: '' },
+  });
+  assert.equal(result.code, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /\* mock/);
+  assert.match(result.stdout, /other/);
+  assert.match(result.stdout, /2 models\. \* is the current model \(mock\)/);
+});
+
+test('rook help lists models, uninstall, and --purge', async (t) => {
+  const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'rook-cli-')));
+  t.after(async () => fs.rm(base, { recursive: true, force: true }));
+  const result = await runCli(['--help'], {
+    cwd: base,
+    env: { ROOK_HOME: path.join(base, 'home'), ARK_API_KEY: '', ROOK_API_KEY: '' },
+  });
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stdout, /rook models/);
+  assert.match(result.stdout, /rook uninstall/);
+  assert.match(result.stdout, /--purge/);
+});
+
+test('rook uninstall refuses to remove a repo or unpacked copy', async (t) => {
+  const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'rook-cli-')));
+  t.after(async () => fs.rm(base, { recursive: true, force: true }));
+  const result = await runCli(['uninstall', '--yes'], {
+    cwd: base,
+    env: { ROOK_HOME: path.join(base, 'home'), ARK_API_KEY: '', ROOK_API_KEY: '' },
+  });
+  assert.equal(result.code, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /not installed/);
+  assert.ok(await fs.stat(BIN).then(() => true), 'the repo CLI must not be removed');
+});
+
 test('malformed config JSON gives a clear error', async (t) => {
   const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'rook-cli-')));
   t.after(async () => fs.rm(base, { recursive: true, force: true }));

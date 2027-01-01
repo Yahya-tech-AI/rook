@@ -41,6 +41,7 @@ Var ModelQueue
 Var PickedFirst
 Var OllamaMissing
 Var OllamaExe
+Var OllamaLocal
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -58,6 +59,7 @@ Function .onInit
   StrCpy $PickedFirst ""
   StrCpy $OllamaMissing "0"
   StrCpy $OllamaExe ""
+  StrCpy $OllamaLocal "0"
 
   ; Rook needs Node.js 20 or newer. Stop before the pages when it is missing.
   nsExec::ExecToStack "node -e process.stdout.write(process.versions.node.split('.')[0])"
@@ -113,6 +115,11 @@ Section "Rook agent (required)" SecCore
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
+  ; Add Start Menu shortcuts.
+  CreateDirectory "$SMPROGRAMS\Rook"
+  CreateShortCut "$SMPROGRAMS\Rook\Rook.lnk" "$SYSDIR\cmd.exe" '/K ""$INSTDIR\bin\rook.cmd""' "$PROFILE" 0 SW_SHOWNORMAL "" "Rook - Your command line, handled."
+  CreateShortCut "$SMPROGRAMS\Rook\Uninstall Rook.lnk" "$INSTDIR\uninstall.exe" "" "$INSTDIR" 0 SW_SHOWNORMAL "" "Remove Rook"
+
   WriteRegStr HKLM "${UNINSTKEY}" "DisplayName" "${APPNAME} ${VERSION}"
   WriteRegStr HKLM "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKLM "${UNINSTKEY}" "Publisher" "Rook"
@@ -156,14 +163,24 @@ Section "Ollama (recommended for local models)" SecOllama
   ${If} $OllamaExe != ""
     DetailPrint "Ollama is already installed. Skipped the Ollama install."
   ${Else}
-    StrCpy $2 "$TEMP\OllamaSetup-rook.exe"
-    Delete "$2"
-    DetailPrint "Downloading Ollama from ${OLLAMA_URL} ..."
-    nsExec::ExecToStack `powershell -NoProfile -ExecutionPolicy Bypass -Command "try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '${OLLAMA_URL}' -OutFile '$2' -UseBasicParsing; exit 0 } catch { exit 1 }"`
-    Pop $0
-    Pop $1
-    ${If} $0 == "0"
-    ${AndIf} ${FileExists} "$2"
+    StrCpy $OllamaLocal "0"
+    ${If} ${FileExists} "$EXEDIR\OllamaSetup.exe"
+      StrCpy $2 "$EXEDIR\OllamaSetup.exe"
+      StrCpy $OllamaLocal "1"
+      DetailPrint "Using the local OllamaSetup.exe next to this installer."
+    ${ElseIf} ${FileExists} "$TEMP\OllamaSetup.exe"
+      StrCpy $2 "$TEMP\OllamaSetup.exe"
+      StrCpy $OllamaLocal "1"
+      DetailPrint "Using the existing OllamaSetup.exe in the TEMP folder."
+    ${Else}
+      StrCpy $2 "$TEMP\OllamaSetup-rook.exe"
+      Delete "$2"
+      DetailPrint "Downloading Ollama from ${OLLAMA_URL} ..."
+      nsExec::ExecToStack `powershell -NoProfile -ExecutionPolicy Bypass -Command "try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '${OLLAMA_URL}' -OutFile '$2' -UseBasicParsing; exit 0 } catch { exit 1 }"`
+      Pop $0
+      Pop $1
+    ${EndIf}
+    ${If} ${FileExists} "$2"
       DetailPrint "Installing Ollama. This can take a minute."
       ExecWait '$\"$2$\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART' $0
       ${If} $0 == "0"
@@ -177,7 +194,9 @@ Section "Ollama (recommended for local models)" SecOllama
     ${Else}
       DetailPrint "Could not download Ollama. Check your internet connection."
     ${EndIf}
-    Delete "$2"
+    ${If} $OllamaLocal != "1"
+      Delete "$2"
+    ${EndIf}
   ${EndIf}
 
   ${If} $OllamaExe != ""
@@ -293,6 +312,7 @@ Section "-Finish"
 SectionEnd
 
 Section "Uninstall"
+  RMDir /r "$SMPROGRAMS\Rook"
   Delete "$INSTDIR\uninstall.exe"
   Delete "$INSTDIR\bin\rook.cmd"
   RMDir "$INSTDIR\bin"
@@ -319,7 +339,7 @@ Section "Uninstall"
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} "Rook itself: the app files and the rook command. Required. Goes to the folder you pick, by default C:\Program Files\Rook."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} "Rook itself: the app files, the rook command, and Start Menu shortcuts. Required. Goes to the folder you pick, by default C:\Program Files\Rook."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecOllama} "Downloads and installs Ollama from ollama.com. Ollama is needed for local models. Skips if Ollama is already installed."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecModel1} "Local model for offline use. Downloads with Ollama during setup."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecModel2} "Small local model for low-memory laptops. Downloads with Ollama during setup."

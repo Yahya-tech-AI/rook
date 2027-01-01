@@ -4,22 +4,45 @@
 # C:\Program Files\Rook, and the installer writes the system PATH.
 # It asks for the install folder, copies Rook there, adds a "rook" command to the
 # system PATH, installs Ollama from ollama.com when Ollama is missing, and can
-# pull optional local models. It also writes an uninstaller to the install folder.
-# Set ROOK_INSTALL_DIR to skip the folder prompt.
-# Set ROOK_SKIP_OLLAMA=1 to skip the Ollama install.
+# pull optional local models. It writes an uninstaller and Start Menu shortcuts.
+#
+# Options:
+#   -InstallDir <path>   install folder (skips the folder prompt)
+#   -UserScope           install for the current user only. No admin rights needed:
+#                        default folder %LOCALAPPDATA%\Programs\Rook, user PATH,
+#                        HKCU registry keys, Start Menu shortcut in your profile.
+# Environment variables:
+#   ROOK_INSTALL_DIR     same as -InstallDir
+#   ROOK_USER_SCOPE=1    same as -UserScope
+#   ROOK_SKIP_OLLAMA=1   skip the Ollama install
+#   ROOK_MODELS          model picks, comma separated (for example "qwen3:4b,qwen3:8b")
+#                        or "none" for no models
+# Put OllamaSetup.exe next to this script to skip the Ollama download.
 # Requires Node.js 20 or newer.
 
 param(
-    [string]$InstallDir = ''
+    [string]$InstallDir = '',
+    [switch]$UserScope
 )
 
 $ErrorActionPreference = 'Stop'
 $MinNodeMajor = 20
 $OllamaUrl = 'https://ollama.com/download/OllamaSetup.exe'
-$DefaultInstallDir = Join-Path $env:ProgramFiles 'Rook'
-$RookKey = 'HKLM:\Software\Rook'
-$UninstallKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Rook'
-$EnvKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
+$useUserScope = $UserScope.IsPresent -or ($env:ROOK_USER_SCOPE -eq '1')
+
+if ($useUserScope) {
+    $scope = 'User'
+    $DefaultInstallDir = Join-Path $env:LOCALAPPDATA 'Programs\Rook'
+    $RookKey = 'HKCU:\Software\Rook'
+    $UninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Rook'
+    $StartMenuDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Rook'
+} else {
+    $scope = 'Machine'
+    $DefaultInstallDir = Join-Path $env:ProgramFiles 'Rook'
+    $RookKey = 'HKLM:\Software\Rook'
+    $UninstallKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Rook'
+    $StartMenuDir = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Rook'
+}
 
 $ModelChoices = @(
     @{ Key = '1'; Name = 'qwen3:4b'; Size = '2.6 GB' },
@@ -81,17 +104,33 @@ function Install-OllamaIfMissing {
         Write-Host 'Skipped the Ollama install (ROOK_SKIP_OLLAMA=1).' -ForegroundColor Yellow
         return ''
     }
-    $setup = Join-Path $env:TEMP 'OllamaSetup-rook.exe'
-    if (Test-Path $setup) {
-        Remove-Item -Force $setup
+    # Reuse a local OllamaSetup.exe next to this script or in TEMP before downloading.
+    $setup = ''
+    $localSetup = $false
+    $candidates = @()
+    if ($PSScriptRoot) { $candidates += (Join-Path $PSScriptRoot 'OllamaSetup.exe') }
+    if ($env:TEMP) { $candidates += (Join-Path $env:TEMP 'OllamaSetup.exe') }
+    foreach ($candidate in $candidates) {
+        if (Test-Path $candidate) {
+            $setup = $candidate
+            $localSetup = $true
+            Write-Host "Using the local Ollama setup: $setup" -ForegroundColor Cyan
+            break
+        }
     }
-    Write-Host "Downloading Ollama from $OllamaUrl ..." -ForegroundColor Cyan
-    try {
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -Uri $OllamaUrl -OutFile $setup -UseBasicParsing
-    } catch {
-        Write-Host "Could not download Ollama. Check your internet connection. $($_.Exception.Message)" -ForegroundColor Yellow
-        return ''
+    if (-not $setup) {
+        $setup = Join-Path $env:TEMP 'OllamaSetup-rook.exe'
+        if (Test-Path $setup) {
+            Remove-Item -Force $setup
+        }
+        Write-Host "Downloading Ollama from $OllamaUrl ..." -ForegroundColor Cyan
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest -Uri $OllamaUrl -OutFile $setup -UseBasicParsing
+        } catch {
+            Write-Host "Could not download Ollama. Check your internet connection. $($_.Exception.Message)" -ForegroundColor Yellow
+            return ''
+        }
     }
     Write-Host 'Installing Ollama. This can take a minute.' -ForegroundColor Cyan
     try {
@@ -104,7 +143,9 @@ function Install-OllamaIfMissing {
         try { Start-Process -FilePath $setup -ArgumentList '/S' -Wait | Out-Null } catch { }
         $ollama = Find-Ollama
     }
-    Remove-Item -Force -ErrorAction SilentlyContinue $setup
+    if (-not $localSetup) {
+        Remove-Item -Force -ErrorAction SilentlyContinue $setup
+    }
     if ($ollama) {
         Write-Host "Ollama is ready: $ollama" -ForegroundColor Green
     } else {
@@ -113,21 +154,49 @@ function Install-OllamaIfMissing {
     return $ollama
 }
 
-try {
-    $currentIdentity = [Security.Principal.WindowsIdentity]::GetCurrent()
-    $currentPrincipal = New-Object Security.Principal.WindowsPrincipal($currentIdentity)
-    $isAdmin = $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-} catch {
-    $isAdmin = $false
+function New-RookShortcut {
+    param(
+        [string]$Path,
+        [string]$Target,
+        [string]$Arguments,
+        [string]$WorkingDirectory,
+        [string]$Description
+    )
+    try {
+        $shell = New-Object -ComObject WScript.Shell
+        $shortcut = $shell.CreateShortcut($Path)
+        $shortcut.TargetPath = $Target
+        if ($Arguments) { $shortcut.Arguments = $Arguments }
+        if ($WorkingDirectory) { $shortcut.WorkingDirectory = $WorkingDirectory }
+        if ($Description) { $shortcut.Description = $Description }
+        $shortcut.WindowStyle = 1
+        $shortcut.Save()
+        return $true
+    } catch {
+        Write-Host "Warning: could not write shortcut $Path. $($_.Exception.Message)" -ForegroundColor Yellow
+        return $false
+    }
 }
-if (-not $isAdmin) {
-    Write-Host ''
-    Write-Host 'Rook setup needs admin rights.' -ForegroundColor Yellow
-    Write-Host 'It installs to C:\Program Files\Rook by default and changes the system PATH.'
-    Write-Host 'Open PowerShell as Administrator (right-click PowerShell, then Run as administrator),'
-    Write-Host 'then run install-windows.cmd again.'
-    Write-Host ''
-    exit 1
+
+if (-not $useUserScope) {
+    try {
+        $currentIdentity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $currentPrincipal = New-Object Security.Principal.WindowsPrincipal($currentIdentity)
+        $isAdmin = $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    } catch {
+        $isAdmin = $false
+    }
+    if (-not $isAdmin) {
+        Write-Host ''
+        Write-Host 'Rook setup needs admin rights.' -ForegroundColor Yellow
+        Write-Host 'It installs to C:\Program Files\Rook by default and changes the system PATH.'
+        Write-Host 'Open PowerShell as Administrator (right-click PowerShell, then Run as administrator),'
+        Write-Host 'then run install-windows.cmd again.'
+        Write-Host 'No admin rights? Install for your user only:'
+        Write-Host '  powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -UserScope'
+        Write-Host ''
+        exit 1
+    }
 }
 
 $BundleDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -171,7 +240,8 @@ if ($nodeMajor -lt $MinNodeMajor) {
     exit 1
 }
 
-# Pick the install folder. Default: C:\Program Files\Rook.
+# Pick the install folder. Default: C:\Program Files\Rook (machine scope)
+# or %LOCALAPPDATA%\Programs\Rook (user scope).
 if ($env:ROOK_INSTALL_DIR) {
     $installDir = $env:ROOK_INSTALL_DIR
 } elseif ($InstallDir) {
@@ -204,6 +274,7 @@ $launcherPath = Join-Path $binDir 'rook.cmd'
 Write-Host ''
 Write-Host "Installing Rook for Node.js $nodeVersion..." -ForegroundColor Cyan
 Write-Host "  Folder: $installDir"
+Write-Host "  Scope:  $scope"
 
 try {
     New-Item -ItemType Directory -Force -Path $installDir | Out-Null
@@ -221,10 +292,10 @@ try {
     Stop-WithError "Could not copy the files. $($_.Exception.Message)"
 }
 
-# Add the bin folder to the system PATH. Admin rights are needed for this.
+# Add the bin folder to the PATH for the chosen scope.
 $pathUpdated = $false
 try {
-    $oldPath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    $oldPath = [Environment]::GetEnvironmentVariable('Path', $scope)
     if ($null -eq $oldPath) { $oldPath = '' }
     $alreadyOnPath = $false
     foreach ($entry in $oldPath.Split(';', [System.StringSplitOptions]::RemoveEmptyEntries)) {
@@ -250,18 +321,23 @@ try {
         }
         # Keep the old PATH so the uninstaller can put it back.
         New-ItemProperty -Path $RookKey -Name 'OldPath' -Value $oldPath -PropertyType ExpandString -Force | Out-Null
-        [Environment]::SetEnvironmentVariable('Path', $newPath, 'Machine')
+        if ($useUserScope) {
+            [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
+        } else {
+            [Environment]::SetEnvironmentVariable('Path', $newPath, 'Machine')
+        }
         $pathUpdated = $true
     }
     $env:Path = "$binDir;$env:Path"
 } catch {
-    Write-Host "Warning: could not update the system PATH. $($_.Exception.Message)" -ForegroundColor Yellow
+    Write-Host "Warning: could not update the PATH. $($_.Exception.Message)" -ForegroundColor Yellow
     Write-Host "You can still run Rook with: $launcherPath"
 }
 
 # Record the install for Apps & features.
 try {
     New-ItemProperty -Path $RookKey -Name 'InstallDir' -Value $installDir -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $RookKey -Name 'Scope' -Value $scope -PropertyType String -Force | Out-Null
     New-Item -Path $UninstallKey -Force | Out-Null
     New-ItemProperty -Path $UninstallKey -Name 'DisplayName' -Value "Rook $appVersion" -PropertyType String -Force | Out-Null
     New-ItemProperty -Path $UninstallKey -Name 'DisplayVersion' -Value $appVersion -PropertyType String -Force | Out-Null
@@ -272,36 +348,42 @@ try {
     Write-Host "Warning: could not write the uninstall entry. $($_.Exception.Message)" -ForegroundColor Yellow
 }
 
-# Write the uninstaller. It puts the system PATH back as it was.
+# Write the uninstaller. It puts the PATH back as it was and removes shortcuts.
 $uninstallScript = @'
-# Removes Rook. Run PowerShell as Administrator.
+# Removes Rook. Uses the same scope as the install (__ROOK_SCOPE__).
 $ErrorActionPreference = 'Stop'
+$scope = '__ROOK_SCOPE__'
 $installDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $binDir = Join-Path $installDir 'bin'
-$envKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
+$rookKey = '__ROOK_KEY__'
+$uninstallKey = '__ROOK_UNINSTALL_KEY__'
+$startMenuDir = '__ROOK_START_MENU__'
 $oldPath = ''
 try {
-    $oldPath = [string](Get-ItemProperty -Path 'HKLM:\Software\Rook' -Name OldPath -ErrorAction Stop).OldPath
+    $oldPath = [string](Get-ItemProperty -Path $rookKey -Name OldPath -ErrorAction Stop).OldPath
 } catch {
     $oldPath = ''
 }
-$current = [string][Environment]::GetEnvironmentVariable('Path', 'Machine')
+$current = [string][Environment]::GetEnvironmentVariable('Path', $scope)
 if ($oldPath) {
     if ($current -ieq ($oldPath + ';' + $binDir)) {
-        Set-ItemProperty -Path $envKey -Name 'Path' -Value $oldPath
+        [Environment]::SetEnvironmentVariable('Path', $oldPath, $scope)
     }
 } elseif ($current -ieq $binDir) {
-    Remove-ItemProperty -Path $envKey -Name 'Path' -ErrorAction SilentlyContinue
+    [Environment]::SetEnvironmentVariable('Path', '', $scope)
 }
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $startMenuDir
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $installDir 'app')
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $binDir
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $installDir 'pull-models.cmd')
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $installDir 'uninstall.ps1')
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $installDir 'uninstall.cmd')
-Remove-Item -Recurse -Force -ErrorAction SilentlyContinue 'HKLM:\Software\Rook'
-Remove-Item -Recurse -Force -ErrorAction SilentlyContinue 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Rook'
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $rookKey
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $uninstallKey
+Remove-Item -Force -ErrorAction SilentlyContinue $installDir
 Write-Host 'Rook was removed. Ollama was not changed.'
 '@
+$uninstallScript = $uninstallScript.Replace('__ROOK_SCOPE__', $scope).Replace('__ROOK_KEY__', $RookKey).Replace('__ROOK_UNINSTALL_KEY__', $UninstallKey).Replace('__ROOK_START_MENU__', $StartMenuDir.Replace("'", "''"))
 try {
     Set-Content -Path (Join-Path $installDir 'uninstall.ps1') -Value $uninstallScript -Encoding Ascii
     $uninstallCmd = @(
@@ -312,6 +394,19 @@ try {
     Set-Content -Path (Join-Path $installDir 'uninstall.cmd') -Value $uninstallCmd -Encoding Ascii
 } catch {
     Write-Host "Warning: could not write the uninstaller. $($_.Exception.Message)" -ForegroundColor Yellow
+}
+
+# Add Start Menu shortcuts for the chosen scope.
+try {
+    New-Item -ItemType Directory -Force -Path $StartMenuDir | Out-Null
+    $comspec = if ($env:ComSpec) { $env:ComSpec } else { 'cmd.exe' }
+    $null = New-RookShortcut -Path (Join-Path $StartMenuDir 'Rook.lnk') -Target $comspec -Arguments ('/K ""' + $launcherPath + '""') -WorkingDirectory $env:USERPROFILE -Description 'Rook - Your command line, handled.'
+    $uninstallCmdPath = Join-Path $installDir 'uninstall.cmd'
+    if (Test-Path $uninstallCmdPath) {
+        $null = New-RookShortcut -Path (Join-Path $StartMenuDir 'Uninstall Rook.lnk') -Target $uninstallCmdPath -Arguments '' -WorkingDirectory $installDir -Description 'Remove Rook'
+    }
+} catch {
+    Write-Host "Warning: could not write the Start Menu shortcuts. $($_.Exception.Message)" -ForegroundColor Yellow
 }
 
 # Optional local models. Choose none with ROOK_MODELS=none.
@@ -425,7 +520,7 @@ Write-Host "  Version:  $($version.Trim())"
 Write-Host "  Location: $targetApp"
 Write-Host "  Command:  $launcherPath"
 if ($pathUpdated) {
-    Write-Host "  PATH:     Added $binDir to the system PATH."
+    Write-Host "  PATH:     Added $binDir to the $scope PATH."
 }
 Write-Host ''
 Write-Host 'Next steps:'
@@ -440,5 +535,7 @@ if ($ollamaMissing) {
     Write-Host ''
     Write-Host "Models still need Ollama. After you install it, run: $pullScript" -ForegroundColor Yellow
 }
-Write-Host "To remove Rook later, run uninstall.cmd in $installDir as Administrator."
+Write-Host ''
+Write-Host 'To remove Rook later, run: rook uninstall'
+Write-Host "Or run uninstall.cmd in $installDir."
 Write-Host ''

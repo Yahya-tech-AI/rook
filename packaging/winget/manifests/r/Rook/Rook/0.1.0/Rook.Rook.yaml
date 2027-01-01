@@ -1,0 +1,6 @@
+# Created by scripts/build-installers.mjs. Do not edit by hand.
+PackageIdentifier: Rook.Rook
+PackageVersion: 0.1.0
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.6.0
