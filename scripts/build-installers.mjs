@@ -61,11 +61,11 @@ function readText(rel) {
 }
 
 function toLf(text) {
-  return Buffer.from(text.replace(/\n/g, '\n'), 'ascii');
+  return Buffer.from(text.replace(/\n/g, '\n'), 'utf8');
 }
 
 function toCrlf(text) {
-  return Buffer.from(text.replace(/\r?\n/g, '\r\n'), 'ascii');
+  return Buffer.from(text.replace(/\r?\n/g, '\r\n'), 'utf8');
 }
 
 function appFileEntries() {
