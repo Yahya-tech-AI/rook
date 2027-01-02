@@ -193,7 +193,7 @@ test('rook models lists the endpoint models and marks the current one', async (t
   assert.match(result.stdout, /2 models\. \* is the current model \(mock\)/);
 });
 
-test('rook help lists models, uninstall, and --purge', async (t) => {
+test('rook help lists models, tiers, uninstall, and --purge', async (t) => {
   const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'rook-cli-')));
   t.after(async () => fs.rm(base, { recursive: true, force: true }));
   const result = await runCli(['--help'], {
@@ -202,8 +202,63 @@ test('rook help lists models, uninstall, and --purge', async (t) => {
   });
   assert.equal(result.code, 0, result.stderr);
   assert.match(result.stdout, /rook models/);
+  assert.match(result.stdout, /rook tiers/);
+  assert.match(result.stdout, /--tier <level>/);
   assert.match(result.stdout, /rook uninstall/);
   assert.match(result.stdout, /--purge/);
+});
+
+test('rook tiers lists the three local model tiers', async (t) => {
+  const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'rook-cli-')));
+  t.after(async () => fs.rm(base, { recursive: true, force: true }));
+  const result = await runCli(['tiers'], {
+    cwd: base,
+    env: { ROOK_HOME: path.join(base, 'home'), ARK_API_KEY: '', ROOK_API_KEY: '' },
+  });
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stdout, /low\s+qwen3:4b\s+2\.6 GB\s+Low-memory computers/);
+  assert.match(result.stdout, /mid\s+qwen3:8b\s+5\.2 GB\s+Mid-range computers/);
+  assert.match(result.stdout, /high\s+qwen3-coder:30b\s+19 GB\s+High-end computers/);
+  assert.match(result.stdout, /rook --tier low\|mid\|high/);
+});
+
+test('--tier high runs the local high-end model and leaves the config default alone', async (t) => {
+  const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'rook-cli-')));
+  t.after(async () => fs.rm(base, { recursive: true, force: true }));
+  const mock = await startMockServer({ replies: [{ answer: 'High-end tier answered.' }] });
+  t.after(() => mock.close());
+  const home = path.join(base, 'home');
+  const result = await runCli(
+    ['--yes', '--tier', 'high', '--base-url', mock.baseUrl, 'say hi'],
+    { cwd: base, env: { ROOK_HOME: home, ARK_API_KEY: '', ROOK_API_KEY: '' } },
+  );
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(mock.requests.length, 1);
+  assert.equal(mock.requests[0].body.model, 'qwen3-coder:30b');
+  assert.match(result.stdout, /High-end tier answered\./);
+  const config = JSON.parse(await fs.readFile(path.join(home, 'config.json'), 'utf8'));
+  assert.equal(config.profiles.local.model, 'qwen3:4b');
+});
+
+test('ROOK_TIER selects the local tier and an unknown --tier is a usage error', async (t) => {
+  const base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'rook-cli-')));
+  t.after(async () => fs.rm(base, { recursive: true, force: true }));
+  const bad = await runCli(['--tier', 'ultra', 'hello'], {
+    cwd: base,
+    env: { ROOK_HOME: path.join(base, 'home'), ARK_API_KEY: '', ROOK_API_KEY: '' },
+  });
+  assert.equal(bad.code, 2);
+  assert.match(bad.stderr, /--tier must be low, mid, or high/);
+
+  const mock = await startMockServer({ models: ['qwen3:8b'] });
+  t.after(() => mock.close());
+  const doctor = await runCli(['doctor'], {
+    cwd: base,
+    env: { ROOK_HOME: path.join(base, 'home'), ARK_API_KEY: 'test-key', ROOK_TIER: 'mid', ROOK_BASE_URL: mock.baseUrl },
+  });
+  assert.equal(doctor.code, 0, doctor.stdout + doctor.stderr);
+  assert.match(doctor.stdout, /Model\s+qwen3:8b/);
+  assert.match(doctor.stdout, /Tier\s+mid \(Mid-range computers, 16 GB RAM\)/);
 });
 
 test('rook uninstall refuses to remove a repo or unpacked copy', async (t) => {

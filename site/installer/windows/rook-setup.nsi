@@ -27,6 +27,10 @@ Unicode true
 !define MIN_NODE_MAJOR 20
 !define OLLAMA_URL "https://ollama.com/download/OllamaSetup.exe"
 
+; Use the Rook icon for the setup .exe and the uninstaller.
+!define MUI_ICON "${ROOT}\brand\rook.ico"
+!define MUI_UNICON "${ROOT}\brand\rook.ico"
+
 Name "${APPNAME} ${VERSION}"
 OutFile "${OUTFILE}"
 RequestExecutionLevel admin
@@ -42,6 +46,7 @@ Var PickedFirst
 Var OllamaMissing
 Var OllamaExe
 Var OllamaLocal
+Var NodeExe
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -54,21 +59,112 @@ Var OllamaLocal
 
 !insertmacro MUI_LANGUAGE "English"
 
+Function FindNode
+  StrCpy $NodeExe ""
+
+  ; 1. Explicit path from install-windows.cmd or the user.
+  ReadEnvStr $0 "ROOK_NODE_EXE"
+  ${If} $0 != ""
+  ${AndIf} ${FileExists} "$0"
+    StrCpy $NodeExe "$0"
+    Return
+  ${EndIf}
+
+  ; 2. node on PATH gives its own full path.
+  nsExec::ExecToStack 'node -e process.stdout.write(process.execPath)'
+  Pop $0
+  Pop $1
+  ${If} $0 == "0"
+  ${AndIf} $1 != ""
+  ${AndIf} ${FileExists} "$1"
+    StrCpy $NodeExe "$1"
+    Return
+  ${EndIf}
+
+  ; 3. Registry entries from the Node.js installer and App Paths.
+  ReadRegStr $0 HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\node.exe" ""
+  ${If} $0 != ""
+  ${AndIf} ${FileExists} "$0"
+    StrCpy $NodeExe "$0"
+    Return
+  ${EndIf}
+  ReadRegStr $0 HKCU "SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\node.exe" ""
+  ${If} $0 != ""
+  ${AndIf} ${FileExists} "$0"
+    StrCpy $NodeExe "$0"
+    Return
+  ${EndIf}
+  ReadRegStr $0 HKLM "SOFTWARE\Node.js" "InstallPath"
+  ${If} $0 != ""
+  ${AndIf} ${FileExists} "$0\node.exe"
+    StrCpy $NodeExe "$0\node.exe"
+    Return
+  ${EndIf}
+
+  ; 4. Common install folders (node, npm, and npx live in the same folder).
+  ${If} ${FileExists} "$PROGRAMFILES64\nodejs\node.exe"
+    StrCpy $NodeExe "$PROGRAMFILES64\nodejs\node.exe"
+  ${ElseIf} ${FileExists} "$PROGRAMFILES\nodejs\node.exe"
+    StrCpy $NodeExe "$PROGRAMFILES\nodejs\node.exe"
+  ${ElseIf} ${FileExists} "$PROGRAMFILES32\nodejs\node.exe"
+    StrCpy $NodeExe "$PROGRAMFILES32\nodejs\node.exe"
+  ${ElseIf} ${FileExists} "$LOCALAPPDATA\Programs\nodejs\node.exe"
+    StrCpy $NodeExe "$LOCALAPPDATA\Programs\nodejs\node.exe"
+  ${ElseIf} ${FileExists} "$LOCALAPPDATA\Volta\bin\node.exe"
+    StrCpy $NodeExe "$LOCALAPPDATA\Volta\bin\node.exe"
+  ${ElseIf} ${FileExists} "$APPDATA\nvm\current\node.exe"
+    StrCpy $NodeExe "$APPDATA\nvm\current\node.exe"
+  ${ElseIf} ${FileExists} "$PROFILE\.volta\bin\node.exe"
+    StrCpy $NodeExe "$PROFILE\.volta\bin\node.exe"
+  ${ElseIf} ${FileExists} "$PROFILE\scoop\shims\node.exe"
+    StrCpy $NodeExe "$PROFILE\scoop\shims\node.exe"
+  ${EndIf}
+
+  ; 5. nvm-windows, Chocolatey, and custom environment folders.
+  ReadEnvStr $0 "ProgramData"
+  ${If} $NodeExe == ""
+  ${AndIf} $0 != ""
+  ${AndIf} ${FileExists} "$0\chocolatey\bin\node.exe"
+    StrCpy $NodeExe "$0\chocolatey\bin\node.exe"
+  ${EndIf}
+  ReadEnvStr $0 "NVM_SYMLINK"
+  ${If} $NodeExe == ""
+  ${AndIf} $0 != ""
+  ${AndIf} ${FileExists} "$0\node.exe"
+    StrCpy $NodeExe "$0\node.exe"
+  ${EndIf}
+  ReadEnvStr $0 "NVM_HOME"
+  ${If} $NodeExe == ""
+  ${AndIf} $0 != ""
+  ${AndIf} ${FileExists} "$0\node.exe"
+    StrCpy $NodeExe "$0\node.exe"
+  ${EndIf}
+FunctionEnd
+
 Function .onInit
   StrCpy $ModelQueue ""
   StrCpy $PickedFirst ""
   StrCpy $OllamaMissing "0"
   StrCpy $OllamaExe ""
   StrCpy $OllamaLocal "0"
+  StrCpy $NodeExe ""
 
-  ; Rook needs Node.js 20 or newer. Stop before the pages when it is missing.
-  nsExec::ExecToStack "node -e process.stdout.write(process.versions.node.split('.')[0])"
+  ; Rook needs Node.js 20 or newer. Find it first in the environment,
+  ; then in the usual install folders and the registry.
+  Call FindNode
+  ${If} $NodeExe == ""
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Rook needs Node.js ${MIN_NODE_MAJOR} or newer.$\r$\n$\r$\nNode.js was not found on this computer (checked node, npm, and npx, PATH, common install folders, and the registry).$\r$\n$\r$\nInstall the LTS version from https://nodejs.org/ and then run this installer again.$\r$\n$\r$\nThe nodejs.org download page will open now."
+    ExecShell "open" "https://nodejs.org/"
+    Abort
+  ${EndIf}
+
+  nsExec::ExecToStack `"$NodeExe" -e "process.stdout.write(process.versions.node.split('.')[0])"`
   Pop $0
   Pop $1
   ${If} $0 != "0"
   ${OrIf} $1 == ""
   ${OrIf} $1 < ${MIN_NODE_MAJOR}
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Rook needs Node.js ${MIN_NODE_MAJOR} or newer.$\r$\n$\r$\nInstall the LTS version from https://nodejs.org/ and then run this installer again.$\r$\n$\r$\nThe nodejs.org download page will open now."
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Rook needs Node.js ${MIN_NODE_MAJOR} or newer.$\r$\n$\r$\nThis computer has Node.js $1.$\r$\n$\r$\nInstall the LTS version from https://nodejs.org/ and then run this installer again.$\r$\n$\r$\nThe nodejs.org download page will open now."
     ExecShell "open" "https://nodejs.org/"
     Abort
   ${EndIf}
@@ -78,6 +174,7 @@ Section "Rook agent (required)" SecCore
   SectionIn RO
 
   SetOutPath "$INSTDIR"
+  File /oname=rook.ico "${ROOT}\brand\rook.ico"
   WriteRegStr HKLM "Software\Rook" "InstallDir" "$INSTDIR"
 
   SetOutPath "$INSTDIR\app\bin"
@@ -91,10 +188,7 @@ Section "Rook agent (required)" SecCore
   File "${ROOT}\README.md"
 
   SetOutPath "$INSTDIR\bin"
-  FileOpen $0 "$INSTDIR\bin\rook.cmd" w
-  FileWrite $0 "@echo off$\r$\n"
-  FileWrite $0 "node $\"%~dp0..\app\bin\rook.js$\" %*$\r$\n"
-  FileClose $0
+  File "${ROOT}\site\installer\windows\rook.cmd"
 
   ; Add the bin folder to the system PATH.
   ReadRegStr $0 HKLM "Software\Rook" "BinOnPath"
@@ -117,24 +211,25 @@ Section "Rook agent (required)" SecCore
 
   ; Add Start Menu shortcuts.
   CreateDirectory "$SMPROGRAMS\Rook"
-  CreateShortCut "$SMPROGRAMS\Rook\Rook.lnk" "$SYSDIR\cmd.exe" '/K ""$INSTDIR\bin\rook.cmd""' "$PROFILE" 0 SW_SHOWNORMAL "" "Rook - Your command line, handled."
-  CreateShortCut "$SMPROGRAMS\Rook\Uninstall Rook.lnk" "$INSTDIR\uninstall.exe" "" "$INSTDIR" 0 SW_SHOWNORMAL "" "Remove Rook"
+  CreateShortCut "$SMPROGRAMS\Rook\Rook.lnk" "$SYSDIR\cmd.exe" '/K ""$INSTDIR\bin\rook.cmd""' "$INSTDIR\rook.ico" 0 SW_SHOWNORMAL "" "Rook - Your command line, handled."
+  CreateShortCut "$SMPROGRAMS\Rook\Uninstall Rook.lnk" "$INSTDIR\uninstall.exe" "" "$INSTDIR\rook.ico" 0 SW_SHOWNORMAL "" "Remove Rook"
 
   WriteRegStr HKLM "${UNINSTKEY}" "DisplayName" "${APPNAME} ${VERSION}"
   WriteRegStr HKLM "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKLM "${UNINSTKEY}" "Publisher" "Rook"
   WriteRegStr HKLM "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKLM "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\rook.ico"
   WriteRegStr HKLM "${UNINSTKEY}" "UninstallString" "$\"$INSTDIR\uninstall.exe$\""
   WriteRegDWORD HKLM "${UNINSTKEY}" "NoModify" 1
   WriteRegDWORD HKLM "${UNINSTKEY}" "NoRepair" 1
 
   ; Check that the installed app runs.
   DetailPrint "Checking the installed app..."
-  nsExec::ExecToStack "node $\"$INSTDIR\app\bin\rook.js$\" --version"
+  nsExec::ExecToStack `"$NodeExe" "$INSTDIR\app\bin\rook.js" --version`
   Pop $0
   Pop $1
   ${If} $0 != "0"
-    MessageBox MB_OK|MB_ICONSTOP "Rook was copied to $INSTDIR, but the version check failed.$\r$\n$\r$\nOpen a terminal and run:$\r$\n  node $\"$INSTDIR\app\bin\rook.js$\" --version"
+    MessageBox MB_OK|MB_ICONSTOP "Rook was copied to $INSTDIR, but the version check failed.$\r$\n$\r$\nOpen a terminal and run:$\r$\n  $\"$NodeExe$\" $\"$INSTDIR\app\bin\rook.js$\" --version"
   ${Else}
     DetailPrint "Version check passed: $1"
   ${EndIf}
@@ -214,23 +309,19 @@ Section "Ollama (recommended for local models)" SecOllama
   ${EndIf}
 SectionEnd
 
-Section "Model: qwen3:4b (2.6 GB, recommended)" SecModel1
+; The three local model tiers are optional and start unselected.
+Section /o "Model: qwen3:4b (2.6 GB, low memory)" SecModelLow
   Push "qwen3:4b"
   Call PullModel
 SectionEnd
 
-Section "Model: llama3.2:3b (2.0 GB, small)" SecModel2
-  Push "llama3.2:3b"
-  Call PullModel
-SectionEnd
-
-Section "Model: qwen2.5-coder:7b (4.7 GB, coding)" SecModel3
-  Push "qwen2.5-coder:7b"
-  Call PullModel
-SectionEnd
-
-Section "Model: qwen3:8b (5.2 GB, larger)" SecModel4
+Section /o "Model: qwen3:8b (5.2 GB, mid range)" SecModelMid
   Push "qwen3:8b"
+  Call PullModel
+SectionEnd
+
+Section /o "Model: qwen3-coder:30b (19 GB, high end, complex tasks)" SecModelHigh
+  Push "qwen3-coder:30b"
   Call PullModel
 SectionEnd
 
@@ -314,6 +405,7 @@ SectionEnd
 Section "Uninstall"
   RMDir /r "$SMPROGRAMS\Rook"
   Delete "$INSTDIR\uninstall.exe"
+  Delete "$INSTDIR\rook.ico"
   Delete "$INSTDIR\bin\rook.cmd"
   RMDir "$INSTDIR\bin"
   RMDir /r "$INSTDIR\app"
@@ -341,8 +433,7 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} "Rook itself: the app files, the rook command, and Start Menu shortcuts. Required. Goes to the folder you pick, by default C:\Program Files\Rook."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecOllama} "Downloads and installs Ollama from ollama.com. Ollama is needed for local models. Skips if Ollama is already installed."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecModel1} "Local model for offline use. Downloads with Ollama during setup."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecModel2} "Small local model for low-memory laptops. Downloads with Ollama during setup."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecModel3} "Local model tuned for code. Downloads with Ollama during setup."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecModel4} "Larger local model for harder tasks. Downloads with Ollama during setup."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecModelLow} "Local model for low-memory computers (8 GB RAM). Small and fast for short tasks and small edits. Downloads with Ollama during setup."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecModelMid} "Local model for mid-range computers (16 GB RAM). Better reasoning for multi-file changes and longer tasks. Downloads with Ollama during setup."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecModelHigh} "Local model for high-end computers (32 GB RAM or 24 GB VRAM). Built for complex, multi-step tasks. Downloads with Ollama during setup."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END

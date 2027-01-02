@@ -15,7 +15,7 @@ UpgradeBehavior: install
 Installers:
   - Architecture: x64
     InstallerUrl: https://rook-site-six.vercel.app/downloads/rook-0.1.0-windows-setup.exe
-    InstallerSha256: EB637A91FC9ED3CFDB3C2C6D76CC33FE9406D0109F9B2CF08E57A833CD102485
-    InstallerSize: 239649
+    InstallerSha256: CD34E12FFF11F41ECFA145D725F08E21AB92E66B17F15BBF45820640540BCD1E
+    InstallerSize: 607698
 ManifestType: installer
 ManifestVersion: 1.6.0

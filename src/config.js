@@ -2,6 +2,38 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+export const MODEL_TIERS = [
+  {
+    key: 'low',
+    label: 'Low-memory computers',
+    model: 'qwen3:4b',
+    size: '2.6 GB',
+    memory: '8 GB RAM',
+    note: 'Small and fast for short tasks and small edits.',
+  },
+  {
+    key: 'mid',
+    label: 'Mid-range computers',
+    model: 'qwen3:8b',
+    size: '5.2 GB',
+    memory: '16 GB RAM',
+    note: 'Better reasoning for multi-file changes and longer tasks.',
+  },
+  {
+    key: 'high',
+    label: 'High-end computers',
+    model: 'qwen3-coder:30b',
+    size: '19 GB',
+    memory: '32 GB RAM or 24 GB VRAM',
+    note: 'Built for complex tasks: bigger codebases and long multi-step work.',
+  },
+];
+
+export function findModelTier(value) {
+  const key = String(value ?? '').trim().toLowerCase();
+  return MODEL_TIERS.find((tier) => tier.key === key) || null;
+}
+
 export const DEFAULT_CONFIG = {
   mode: 'auto',
   maxSteps: 16,
@@ -125,15 +157,17 @@ export function resolveProfile({ config, flags = {}, env = process.env } = {}) {
   const onlineKey = apiKeyFor(onlineProfile, env);
   const envMode = (env.ROOK_MODE || '').toLowerCase();
   const flagMode = flags.mode || '';
+  const tier = findModelTier(flags.tier || env.ROOK_TIER);
   let chosen = flagMode || envMode || config.mode || 'auto';
   if (chosen === 'local') chosen = 'offline';
   if (!['offline', 'online', 'auto'].includes(chosen)) chosen = 'auto';
+  if (tier && chosen === 'auto') chosen = 'offline';
 
   let profileName;
   let selection;
   if (chosen === 'offline') {
     profileName = 'local';
-    selection = flagMode ? 'flag' : envMode ? 'ROOK_MODE' : config.mode === 'offline' ? 'config' : 'auto';
+    selection = flagMode ? 'flag' : envMode ? 'ROOK_MODE' : config.mode === 'offline' ? 'config' : tier ? 'tier' : 'auto';
   } else if (chosen === 'online') {
     profileName = 'online';
     selection = flagMode ? 'flag' : envMode ? 'ROOK_MODE' : config.mode === 'online' ? 'config' : onlineKey ? 'auto (online key found)' : 'auto';
@@ -145,13 +179,14 @@ export function resolveProfile({ config, flags = {}, env = process.env } = {}) {
   const profile = config.profiles[profileName];
   const apiKey = apiKeyFor(profile, env);
   const baseUrl = String(flags.baseUrl || env.ROOK_BASE_URL || profile.baseUrl).replace(/\/+$/, '');
-  const model = flags.model || env.ROOK_MODEL || profile.model;
+  const model = flags.model || env.ROOK_MODEL || (profileName === 'local' && tier ? tier.model : profile.model);
   return {
     mode: profileName === 'online' ? 'online' : 'offline',
     profileName,
     label: profile.label,
     baseUrl,
     model,
+    tier: profileName === 'local' && tier ? { ...tier } : null,
     apiKey,
     apiKeyEnv: profile.apiKeyEnv,
     keySource: keySourceFor(profile, env),

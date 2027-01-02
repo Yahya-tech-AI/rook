@@ -7,7 +7,7 @@ import readline from 'node:readline/promises';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { Agent } from './agent.js';
-import { apiKeyFor, loadConfig, resolveProfile } from './config.js';
+import { apiKeyFor, findModelTier, loadConfig, MODEL_TIERS, resolveProfile } from './config.js';
 import { chatCompletion, listModels } from './providers.js';
 import { createTools } from './tools.js';
 import { configDirFor, detectInstall, uninstallUnix } from './uninstall.js';
@@ -24,6 +24,7 @@ function parseCliArgs(argv) {
   const flags = {
     mode: null,
     model: null,
+    tier: null,
     baseUrl: null,
     maxSteps: undefined,
     yes: false,
@@ -57,7 +58,16 @@ function parseCliArgs(argv) {
       flags.model = valueAfter(i, arg);
       i += 1;
     } else if (arg.startsWith('--model=')) flags.model = arg.slice('--model='.length);
-    else if (arg === '--base-url') {
+    else if (arg === '--tier') {
+      const tier = findModelTier(valueAfter(i, arg));
+      if (!tier) throw new UsageError('--tier must be low, mid, or high.');
+      flags.tier = tier.key;
+      i += 1;
+    } else if (arg.startsWith('--tier=')) {
+      const tier = findModelTier(arg.slice('--tier='.length));
+      if (!tier) throw new UsageError('--tier must be low, mid, or high.');
+      flags.tier = tier.key;
+    } else if (arg === '--base-url') {
       flags.baseUrl = valueAfter(i, arg);
       i += 1;
     } else if (arg.startsWith('--base-url=')) flags.baseUrl = arg.slice('--base-url='.length);
@@ -107,6 +117,7 @@ function printHelp(ui) {
   ui.line('  rook "task"                  Run one task and exit');
   ui.line('  rook doctor                  Check the active endpoint, key, and model');
   ui.line('  rook models                  List the models on the active endpoint');
+  ui.line('  rook tiers                   List the three local model tiers');
   ui.line('  rook config                  Show the config file and profiles');
   ui.line('  rook uninstall               Remove an installed copy of Rook');
   ui.line('');
@@ -114,6 +125,7 @@ function printHelp(ui) {
   ui.line('  --offline                    Use the local profile (no internet needed)');
   ui.line('  --online                     Use the online profile');
   ui.line('  -m, --model <name>           Use another model for this run');
+  ui.line('  --tier <level>               Use a local model tier: low, mid, or high');
   ui.line('  --base-url <url>             Use another OpenAI-compatible API base URL');
   ui.line('  --max-steps <n>              Limit model steps per task (default 16)');
   ui.line('  -y, --yes                    Approve file writes and commands without asking');
@@ -129,9 +141,9 @@ function printHelp(ui) {
   ui.line('');
   h('CONFIG');
   ui.line('  Config file:   ~/.rook/config.json  (ROOK_HOME changes the config folder)');
-  ui.line('  Offline:       Ollama at http://127.0.0.1:11434/v1, model qwen3:4b');
+  ui.line('  Offline:       Ollama at http://127.0.0.1:11434/v1. Tiers: low, mid, high');
   ui.line('  Online:        BytePlus ModelArk, key in ARK_API_KEY');
-  ui.line('  Env overrides: ROOK_API_KEY, ROOK_MODEL, ROOK_BASE_URL, ROOK_MODE');
+  ui.line('  Env overrides: ROOK_API_KEY, ROOK_MODEL, ROOK_BASE_URL, ROOK_MODE, ROOK_TIER');
   ui.line('  Run `rook config` to see the current profiles. Run `rook doctor` to test.');
   ui.line('');
   h('EXAMPLES');
@@ -148,6 +160,7 @@ async function showConfig({ ui, config, configFile, created, warning, env }) {
   ui.line(`  ${ui.style('bold', 'Rook config')}`);
   ui.line(`  File       ${configFile}${created ? ' (created)' : ''}`);
   ui.line(`  Mode       ${config.mode}${config.mode === 'auto' ? ' (online if an online key exists, else offline)' : ''}`);
+  ui.line('  Tiers      low, mid, high (run `rook tiers` to compare)');
   ui.line(`  Approvals  ${config.approvals === false ? 'off (writes and commands run without asking)' : 'on (ask before writes and commands)'}`);
   ui.line(`  Max steps  ${config.maxSteps}`);
   ui.line(`  Shell wait ${config.shellTimeoutSeconds}s`);
@@ -161,6 +174,10 @@ async function showConfig({ ui, config, configFile, created, warning, env }) {
       : `API key    ${keyValue ? `set (${profile.apiKeyEnv && env[profile.apiKeyEnv] ? profile.apiKeyEnv : env.ROOK_API_KEY ? 'ROOK_API_KEY' : 'config'})` : `missing (${profile.apiKeyEnv || 'ROOK_API_KEY'})`}`;
     ui.line(`  ${ui.style('bold', modeName)}  ${ui.style('dim', profile.label || '')}`);
     ui.line(`    Model      ${profile.model}`);
+    if (key === 'local') {
+      const tier = MODEL_TIERS.find((item) => item.model === profile.model);
+      if (tier) ui.line(`    Tier       ${tier.key} (${tier.label}, ${tier.memory})`);
+    }
     ui.line(`    Endpoint   ${profile.baseUrl}`);
     ui.line(`    ${keyLabel}`);
     ui.line('');
@@ -190,6 +207,10 @@ async function runDoctor({ ui, config, configFile, created, warning, env, flags,
   ui.field('Mode', `${profile.mode} (${profile.selection})`);
   ui.field('Profile', profile.label);
   ui.field('Model', profile.model);
+  if (profile.mode === 'offline') {
+    const tier = profile.tier || MODEL_TIERS.find((item) => item.model === profile.model);
+    if (tier) ui.field('Tier', `${tier.key} (${tier.label}, ${tier.memory})`);
+  }
   ui.field('Endpoint', profile.baseUrl);
   if (profile.mode === 'online') {
     ui.field('API key', profile.apiKey ? `set (${profile.keySource})` : `missing (${profile.apiKeyEnv || 'ROOK_API_KEY'})`);
@@ -249,6 +270,7 @@ async function runDoctor({ ui, config, configFile, created, warning, env, flags,
   if (profile.mode === 'offline') {
     if (!ok) {
       ui.tip('No local server yet? Install Ollama, then run: ollama pull qwen3:4b');
+      ui.tip('Three local tiers: low qwen3:4b, mid qwen3:8b, high qwen3-coder:30b. Run `rook tiers`.');
       ui.tip('Another local option: point profiles.local.baseUrl at llama.cpp, LM Studio, or vLLM.');
     }
     const onlineKey = apiKeyFor(config.profiles.online, env);
@@ -326,6 +348,7 @@ function printSessionHelp(ui) {
   ui.line('  /help                     Show this list');
   ui.line('  /status                   Show mode, model, endpoint, and approvals');
   ui.line('  /model [name]             Show or change the model for this session');
+  ui.line('  /tier [low|mid|high]      Show or switch the local model tier');
   ui.line('  /mode offline|online      Switch the model profile');
   ui.line('  /clear                    Clear the conversation');
   ui.line('  /doctor                   Check the active endpoint and model');
@@ -392,6 +415,31 @@ async function startInteractive({
           agent.setProfile(currentProfile);
           ui.line(`  ${ui.style('green', '✓')} Session model set to ${ui.style('bold', next)}.`);
         }
+        break;
+      }
+      case '/tier': {
+        const want = (rest[0] || '').toLowerCase();
+        if (!want) {
+          ui.line('');
+          ui.line(`  ${ui.style('bold', 'Local model tiers')}`);
+          printTierList(ui, currentProfile);
+          const activeTier = currentProfile.mode === 'offline'
+            ? MODEL_TIERS.find((item) => item.model === currentProfile.model)
+            : null;
+          const currentLabel = activeTier ? activeTier.key : currentProfile.mode === 'offline' ? 'custom model' : 'online mode';
+          ui.line(ui.style('dim', `  Current: ${currentLabel}. Use /tier low, /tier mid, or /tier high.`));
+          ui.line('');
+          break;
+        }
+        const tier = findModelTier(want);
+        if (!tier) {
+          ui.warn('Use /tier low, /tier mid, or /tier high.');
+          break;
+        }
+        const nextProfile = resolveProfile({ config, flags: { mode: 'offline', tier: tier.key }, env });
+        currentProfile = { ...nextProfile, selection: 'session' };
+        agent.setProfile(currentProfile);
+        ui.line(`  ${ui.style('green', '✓')} Local tier set to ${ui.style('bold', tier.key)} · ${tier.model} · ${tier.label}.`);
         break;
       }
       case '/mode': {
@@ -468,6 +516,28 @@ async function startInteractive({
     rl.close();
   }
   ui.line(ui.style('dim', 'Session closed.'));
+  return 0;
+}
+
+function printTierList(ui, currentProfile = null) {
+  for (const tier of MODEL_TIERS) {
+    const active = currentProfile && currentProfile.mode === 'offline' && currentProfile.model === tier.model;
+    ui.line(`  ${active ? ui.style('mint', '*') : ' '} ${ui.style('bold', tier.key.padEnd(5))} ${tier.model.padEnd(18)} ${tier.size.padEnd(7)} ${tier.label}`);
+    ui.line(`      ${tier.note} Needs ${tier.memory}.`);
+  }
+}
+
+function runTiers({ ui }) {
+  ui.line('');
+  ui.line(`  ${ui.style('bold', 'Rook model tiers')}`);
+  ui.line('');
+  printTierList(ui);
+  ui.line('');
+  ui.line(`  ${ui.style('bold', 'Use a tier')}   rook --tier low|mid|high`);
+  ui.line(`  ${ui.style('bold', 'Pull a tier')}  ollama pull <model>`);
+  ui.line(`  ${ui.style('bold', 'Session')}      /tier low|mid|high`);
+  ui.line(ui.style('dim', '  A tier sets the local offline model. --model still wins for one run.'));
+  ui.line('');
   return 0;
 }
 
@@ -657,6 +727,9 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   }
   if (first === 'models' && positionals.length === 1) {
     return runModels({ ui, profile });
+  }
+  if (first === 'tiers' && positionals.length === 1) {
+    return runTiers({ ui });
   }
   if (first === 'uninstall' && positionals.length === 1) {
     return runUninstall({ ui, env, flags, appRoot: APP_ROOT });

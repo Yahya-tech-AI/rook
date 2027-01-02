@@ -123,7 +123,7 @@
               <div><strong>Download and run the setup .exe.</strong> Double-click <code>rook-0.1.0-windows-setup.exe</code>.</div>
             </li>
             <li>
-              <div><strong>Pick the folder, then tick Ollama and the models you want.</strong> Models are optional. The setup installs to <code>C:\Program Files\Rook</code> by default, installs Ollama, and pulls the ticked models.</div>
+              <div><strong>Pick the folder, then tick Ollama and the model for your computer.</strong> Models are optional. Tick low memory, mid range, or high end (for complex tasks), or tick none. The setup installs to <code>C:\Program Files\Rook</code> by default, installs Ollama, and pulls the ticked model.</div>
             </li>
             <li>
               <div><strong>Open a new terminal and run:</strong>
@@ -157,7 +157,7 @@ sh install.sh</code></pre>
               </div>
             </li>
             <li>
-              <div><strong>Choose models at the prompt.</strong> Type numbers, comma separated, or <code>5</code> for none. Models are optional.</div>
+              <div><strong>Choose a model tier at the prompt.</strong> Type 1 (low memory), 2 (mid range), 3 (high end, complex tasks), or <code>4</code> for none. Models are optional.</div>
             </li>
             <li>
               <div><strong>Open a new terminal and run:</strong>
@@ -169,7 +169,7 @@ sh install.sh</code></pre>
         </article>
       </div>
 
-      <p class="install-note">Both installers need Node.js 20 or newer and do not install Node.js. The Windows setup needs admin rights and asks where to install; the macOS/Linux installer needs no admin rights. Models are optional: the Windows setup can install Ollama and pull them, or you can use online mode. Pick models on the <a href="download.html#models">download page</a>.</p>
+      <p class="install-note">Both installers need Node.js 20 or newer and do not install Node.js. The Windows setup needs admin rights and asks where to install; the macOS/Linux installer needs no admin rights. Three local model tiers are available: low memory, mid range, and high end for complex tasks. Models are optional: the Windows setup can install Ollama and pull one, or you can use online mode. Pick a tier on the <a href="download.html#models">download page</a>.</p>
     </div>
   </section>
 
@@ -188,9 +188,10 @@ sh install.sh</code></pre>
             <span class="mode-arrow">Local model</span>
           </div>
           <h3>Your laptop does the work.</h3>
-          <p>Rook talks to a local model through Ollama at <code>127.0.0.1:11434</code>. Pull one model while you have internet. After that, tasks run offline.</p>
+          <p>Rook talks to a local model through Ollama at <code>127.0.0.1:11434</code>. Pick a tier for your computer: low memory, mid range, or high end for complex tasks. Pull the model while you have internet. After that, tasks run offline.</p>
           <pre><code><span class="prompt">$</span> ollama pull qwen3:4b
-<span class="prompt">$</span> rook --offline</code></pre>
+<span class="prompt">$</span> rook --offline
+<span class="prompt">$</span> rook --tier high</code></pre>
           <p class="mode-note">Offline mode sends nothing to a cloud provider. Install Ollama from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a>.</p>
         </article>
 

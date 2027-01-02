@@ -1,17 +1,22 @@
 # Rook installer for Windows (manual fallback).
 # Use the Rook setup .exe when you can. This script does the same install from an
-# unpacked bundle. Run it as Administrator: the default folder is
-# C:\Program Files\Rook, and the installer writes the system PATH.
-# It asks for the install folder, copies Rook there, adds a "rook" command to the
-# system PATH, installs Ollama from ollama.com when Ollama is missing, and can
-# pull optional local models. It writes an uninstaller and Start Menu shortcuts.
+# unpacked bundle. Run it as Administrator to install for all users in
+# C:\Program Files\Rook. Without admin rights it installs for your user only in
+# %LOCALAPPDATA%\Programs\Rook, so double-clicking install-windows.cmd works.
+# It searches for node, npm, or npx (PATH, common folders, version managers, and
+# the registry) before it asks you to install Node.js. It asks for the install
+# folder, copies Rook there, adds a "rook" command to the system PATH, installs
+# Ollama from ollama.com when Ollama is missing, and can pull optional local
+# models. It writes an uninstaller, Start Menu shortcuts, and copies rook.ico.
 #
 # Options:
 #   -InstallDir <path>   install folder (skips the folder prompt)
 #   -UserScope           install for the current user only. No admin rights needed:
 #                        default folder %LOCALAPPDATA%\Programs\Rook, user PATH,
 #                        HKCU registry keys, Start Menu shortcut in your profile.
+#                        This happens automatically when admin rights are missing.
 # Environment variables:
+#   ROOK_NODE_EXE        path to node.exe (set by install-windows.cmd)
 #   ROOK_INSTALL_DIR     same as -InstallDir
 #   ROOK_USER_SCOPE=1    same as -UserScope
 #   ROOK_SKIP_OLLAMA=1   skip the Ollama install
@@ -30,6 +35,20 @@ $MinNodeMajor = 20
 $OllamaUrl = 'https://ollama.com/download/OllamaSetup.exe'
 $useUserScope = $UserScope.IsPresent -or ($env:ROOK_USER_SCOPE -eq '1')
 
+try {
+    $currentIdentity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $currentPrincipal = New-Object Security.Principal.WindowsPrincipal($currentIdentity)
+    $isAdmin = $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+} catch {
+    $isAdmin = $false
+}
+if (-not $useUserScope -and -not $isAdmin) {
+    Write-Host ''
+    Write-Host 'No admin rights found. Installing Rook for your user only.' -ForegroundColor Yellow
+    Write-Host 'For all users, right-click install-windows.cmd and pick Run as administrator.'
+    $useUserScope = $true
+}
+
 if ($useUserScope) {
     $scope = 'User'
     $DefaultInstallDir = Join-Path $env:LOCALAPPDATA 'Programs\Rook'
@@ -45,10 +64,9 @@ if ($useUserScope) {
 }
 
 $ModelChoices = @(
-    @{ Key = '1'; Name = 'qwen3:4b'; Size = '2.6 GB' },
-    @{ Key = '2'; Name = 'llama3.2:3b'; Size = '2.0 GB' },
-    @{ Key = '3'; Name = 'qwen2.5-coder:7b'; Size = '4.7 GB' },
-    @{ Key = '4'; Name = 'qwen3:8b'; Size = '5.2 GB' }
+    @{ Key = '1'; Name = 'qwen3:4b'; Size = '2.6 GB'; For = 'low memory (8 GB RAM)' },
+    @{ Key = '2'; Name = 'qwen3:8b'; Size = '5.2 GB'; For = 'mid range (16 GB RAM)' },
+    @{ Key = '3'; Name = 'qwen3-coder:30b'; Size = '19 GB'; For = 'high end, complex tasks (32 GB RAM)' }
 )
 
 function Stop-WithError {
@@ -72,6 +90,97 @@ function Find-Ollama {
     foreach ($candidate in $candidates) {
         if (Test-Path $candidate) {
             return $candidate
+        }
+    }
+    return ''
+}
+
+function Find-Node {
+    $candidates = New-Object System.Collections.Generic.List[string]
+
+    # 1. Explicit path from install-windows.cmd or the user.
+    if ($env:ROOK_NODE_EXE) {
+        $candidates.Add([string]$env:ROOK_NODE_EXE)
+    }
+
+    # 2. node, npm, and npx on PATH. If npm or npx is on PATH, look next to it for node.exe.
+    foreach ($tool in @('node', 'node.exe', 'npm.cmd', 'npm', 'npx.cmd', 'npx')) {
+        $command = Get-Command $tool -ErrorAction SilentlyContinue
+        if ($null -ne $command -and $command.Source) {
+            $source = [string]$command.Source
+            if ($tool -like 'node*') {
+                $candidates.Add($source)
+            } else {
+                $folder = Split-Path -Parent $source
+                if ($folder) {
+                    $candidates.Add((Join-Path $folder 'node.exe'))
+                }
+            }
+        }
+    }
+
+    # 3. Registry entries from the Node.js installer and App Paths.
+    $regKeys = @(
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\node.exe',
+        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\node.exe',
+        'HKLM:\SOFTWARE\Node.js',
+        'HKCU:\SOFTWARE\Node.js'
+    )
+    foreach ($key in $regKeys) {
+        try {
+            $item = Get-ItemProperty -Path $key -ErrorAction Stop
+            $props = @($item.'(default)', $item.InstallPath, $item.InstallLocation, $item.Path)
+            foreach ($prop in $props) {
+                if ($prop) {
+                    $value = [string]$prop
+                    if ($value) {
+                        $clean = $value.Trim().Trim('"')
+                        $candidates.Add($clean)
+                        if (-not $clean.ToLowerInvariant().EndsWith('node.exe')) {
+                            $candidates.Add((Join-Path $clean 'node.exe'))
+                        }
+                    }
+                }
+            }
+        } catch {
+            # The key does not exist on this computer.
+        }
+    }
+
+    # 4. Common install folders.
+    if ($env:ProgramFiles) { $candidates.Add((Join-Path $env:ProgramFiles 'nodejs\node.exe')) }
+    if (${env:ProgramFiles(x86)}) { $candidates.Add((Join-Path ${env:ProgramFiles(x86)} 'nodejs\node.exe')) }
+    if ($env:ProgramW6432) { $candidates.Add((Join-Path $env:ProgramW6432 'nodejs\node.exe')) }
+    if ($env:LOCALAPPDATA) {
+        $candidates.Add((Join-Path $env:LOCALAPPDATA 'Programs\nodejs\node.exe'))
+        $candidates.Add((Join-Path $env:LOCALAPPDATA 'Volta\bin\node.exe'))
+    }
+    if ($env:NVM_SYMLINK) { $candidates.Add((Join-Path $env:NVM_SYMLINK 'node.exe')) }
+    if ($env:NVM_HOME) { $candidates.Add((Join-Path $env:NVM_HOME 'node.exe')) }
+    if ($env:APPDATA) { $candidates.Add((Join-Path $env:APPDATA 'nvm\current\node.exe')) }
+    if ($env:USERPROFILE) {
+        $candidates.Add((Join-Path $env:USERPROFILE '.volta\bin\node.exe'))
+        $candidates.Add((Join-Path $env:USERPROFILE 'scoop\shims\node.exe'))
+    }
+    if ($env:ProgramData) { $candidates.Add((Join-Path $env:ProgramData 'chocolatey\bin\node.exe')) }
+
+    foreach ($candidate in $candidates) {
+        if (-not $candidate) { continue }
+        $path = ([string]$candidate).Trim().Trim('"')
+        if (-not $path) { continue }
+        try {
+            if (-not (Test-Path -LiteralPath $path)) { continue }
+            $item = Get-Item -LiteralPath $path -ErrorAction Stop
+            if ($item.PSIsContainer) {
+                $path = Join-Path $path 'node.exe'
+                if (-not (Test-Path -LiteralPath $path)) { continue }
+                $item = Get-Item -LiteralPath $path -ErrorAction Stop
+            }
+            if ($item.Name -ieq 'node.exe') {
+                return $item.FullName
+            }
+        } catch {
+            # Skip paths that cannot be read.
         }
     }
     return ''
@@ -160,7 +269,8 @@ function New-RookShortcut {
         [string]$Target,
         [string]$Arguments,
         [string]$WorkingDirectory,
-        [string]$Description
+        [string]$Description,
+        [string]$Icon = ''
     )
     try {
         $shell = New-Object -ComObject WScript.Shell
@@ -169,33 +279,13 @@ function New-RookShortcut {
         if ($Arguments) { $shortcut.Arguments = $Arguments }
         if ($WorkingDirectory) { $shortcut.WorkingDirectory = $WorkingDirectory }
         if ($Description) { $shortcut.Description = $Description }
+        if ($Icon) { $shortcut.IconLocation = $Icon }
         $shortcut.WindowStyle = 1
         $shortcut.Save()
         return $true
     } catch {
         Write-Host "Warning: could not write shortcut $Path. $($_.Exception.Message)" -ForegroundColor Yellow
         return $false
-    }
-}
-
-if (-not $useUserScope) {
-    try {
-        $currentIdentity = [Security.Principal.WindowsIdentity]::GetCurrent()
-        $currentPrincipal = New-Object Security.Principal.WindowsPrincipal($currentIdentity)
-        $isAdmin = $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-    } catch {
-        $isAdmin = $false
-    }
-    if (-not $isAdmin) {
-        Write-Host ''
-        Write-Host 'Rook setup needs admin rights.' -ForegroundColor Yellow
-        Write-Host 'It installs to C:\Program Files\Rook by default and changes the system PATH.'
-        Write-Host 'Open PowerShell as Administrator (right-click PowerShell, then Run as administrator),'
-        Write-Host 'then run install-windows.cmd again.'
-        Write-Host 'No admin rights? Install for your user only:'
-        Write-Host '  powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -UserScope'
-        Write-Host ''
-        exit 1
     }
 }
 
@@ -213,17 +303,22 @@ try {
 }
 if (-not $appVersion) { $appVersion = '0.1.0' }
 
-$nodeCommand = Get-Command node -ErrorAction SilentlyContinue
-if ($null -eq $nodeCommand) {
+$nodeExe = Find-Node
+if (-not $nodeExe) {
     Write-Host ''
     Write-Host 'Rook needs Node.js 20 or newer.' -ForegroundColor Yellow
-    Write-Host 'Install Node.js from https://nodejs.org/ (choose the LTS version).'
+    Write-Host 'Node.js was not found on this computer (checked node, npm, and npx).'
+    Write-Host 'Also checked PATH, common install folders, nvm, Volta, Scoop, Chocolatey, and the registry.'
+    Write-Host 'Install the LTS version from https://nodejs.org/ (choose the LTS version).'
     Write-Host 'Open a new terminal, then run the installer again.'
     Write-Host ''
     exit 1
 }
+$nodeDir = Split-Path -Parent $nodeExe
+if ($nodeDir) { $env:Path = "$nodeDir;$env:Path" }
+Write-Host "Using Node.js: $nodeExe"
 
-$nodeVersion = [string](& node -p "process.versions.node" 2>$null)
+$nodeVersion = [string](& $nodeExe -p "process.versions.node" 2>$null)
 if ($LASTEXITCODE -ne 0 -or -not $nodeVersion) {
     Stop-WithError 'Node.js was found but did not run. Reinstall Node.js 20 or newer from https://nodejs.org/.'
 }
@@ -270,6 +365,7 @@ if ($installDir -match '^[A-Za-z]:$') {
 $binDir = Join-Path $installDir 'bin'
 $targetApp = Join-Path $installDir 'app'
 $launcherPath = Join-Path $binDir 'rook.cmd'
+$iconPath = ''
 
 Write-Host ''
 Write-Host "Installing Rook for Node.js $nodeVersion..." -ForegroundColor Cyan
@@ -283,11 +379,21 @@ try {
     }
     Copy-Item -Recurse -Force $SourceApp $targetApp
     New-Item -ItemType Directory -Force -Path $binDir | Out-Null
-    $launcher = @(
-        '@echo off',
-        'node "%~dp0..\app\bin\rook.js" %*'
-    )
-    Set-Content -Path $launcherPath -Value $launcher -Encoding Ascii
+    $launcherSource = Join-Path $BundleDir 'bin\rook.cmd'
+    if (Test-Path -LiteralPath $launcherSource) {
+        Copy-Item -Force -LiteralPath $launcherSource -Destination $launcherPath
+    } else {
+        $launcher = @(
+            '@echo off',
+            'node "%~dp0..\app\bin\rook.js" %*'
+        )
+        Set-Content -Path $launcherPath -Value $launcher -Encoding Ascii
+    }
+    $iconSource = Join-Path $SourceApp 'brand\rook.ico'
+    if (Test-Path -LiteralPath $iconSource) {
+        $iconPath = Join-Path $installDir 'rook.ico'
+        Copy-Item -Force -LiteralPath $iconSource -Destination $iconPath
+    }
 } catch {
     Stop-WithError "Could not copy the files. $($_.Exception.Message)"
 }
@@ -344,6 +450,9 @@ try {
     New-ItemProperty -Path $UninstallKey -Name 'Publisher' -Value 'Rook' -PropertyType String -Force | Out-Null
     New-ItemProperty -Path $UninstallKey -Name 'InstallLocation' -Value $installDir -PropertyType String -Force | Out-Null
     New-ItemProperty -Path $UninstallKey -Name 'UninstallString' -Value ('"' + (Join-Path $installDir 'uninstall.cmd') + '"') -PropertyType String -Force | Out-Null
+    if ($iconPath) {
+        New-ItemProperty -Path $UninstallKey -Name 'DisplayIcon' -Value $iconPath -PropertyType String -Force | Out-Null
+    }
 } catch {
     Write-Host "Warning: could not write the uninstall entry. $($_.Exception.Message)" -ForegroundColor Yellow
 }
@@ -378,6 +487,7 @@ Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $binDir
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $installDir 'pull-models.cmd')
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $installDir 'uninstall.ps1')
 Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $installDir 'uninstall.cmd')
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $installDir 'rook.ico')
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $rookKey
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $uninstallKey
 Remove-Item -Force -ErrorAction SilentlyContinue $installDir
@@ -400,10 +510,10 @@ try {
 try {
     New-Item -ItemType Directory -Force -Path $StartMenuDir | Out-Null
     $comspec = if ($env:ComSpec) { $env:ComSpec } else { 'cmd.exe' }
-    $null = New-RookShortcut -Path (Join-Path $StartMenuDir 'Rook.lnk') -Target $comspec -Arguments ('/K ""' + $launcherPath + '""') -WorkingDirectory $env:USERPROFILE -Description 'Rook - Your command line, handled.'
+    $null = New-RookShortcut -Path (Join-Path $StartMenuDir 'Rook.lnk') -Target $comspec -Arguments ('/K ""' + $launcherPath + '""') -WorkingDirectory $env:USERPROFILE -Description 'Rook - Your command line, handled.' -Icon $iconPath
     $uninstallCmdPath = Join-Path $installDir 'uninstall.cmd'
     if (Test-Path $uninstallCmdPath) {
-        $null = New-RookShortcut -Path (Join-Path $StartMenuDir 'Uninstall Rook.lnk') -Target $uninstallCmdPath -Arguments '' -WorkingDirectory $installDir -Description 'Remove Rook'
+        $null = New-RookShortcut -Path (Join-Path $StartMenuDir 'Uninstall Rook.lnk') -Target $uninstallCmdPath -Arguments '' -WorkingDirectory $installDir -Description 'Remove Rook' -Icon $iconPath
     }
 } catch {
     Write-Host "Warning: could not write the Start Menu shortcuts. $($_.Exception.Message)" -ForegroundColor Yellow
@@ -416,17 +526,17 @@ if ($env:ROOK_MODELS) {
     $selection = $env:ROOK_MODELS
 } elseif ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
     Write-Host ''
-    Write-Host 'Models are optional. Rook also works online without local models.' -ForegroundColor Cyan
+    Write-Host 'Models are optional. Pick the tier that fits your computer, or none.' -ForegroundColor Cyan
     foreach ($choice in $ModelChoices) {
-        Write-Host ("  {0}) {1,-18} {2}" -f $choice.Key, $choice.Name, $choice.Size)
+        Write-Host ("  {0}) {1,-18} {2,-8} {3}" -f $choice.Key, $choice.Name, $choice.Size, $choice.For)
     }
-    Write-Host '  5) none'
-    $answer = Read-Host 'Choose models by number, comma separated (Enter for 1)'
+    Write-Host '  4) none'
+    $answer = Read-Host 'Choose models by number, comma separated (Enter for 1: low memory)'
     if ($null -eq $answer) { $answer = '' }
     $selection = $answer.Trim()
     if (-not $selection) { $selection = '1' }
 }
-if ($selection -and $selection -notmatch '^(n|none|0|5)$') {
+if ($selection -and $selection -notmatch '^(n|none|0|4|5)$') {
     foreach ($pick in $selection.Split(',', ' ')) {
         $value = $pick.Trim()
         if (-not $value) { continue }
@@ -508,7 +618,7 @@ if ($selectedModels.Count -gt 0 -and $selectedModels[0] -ne 'qwen3:4b') {
 }
 
 try {
-    $version = [string](& node (Join-Path $targetApp 'bin\rook.js') --version)
+    $version = [string](& $nodeExe (Join-Path $targetApp 'bin\rook.js') --version)
     if ($LASTEXITCODE -ne 0) { throw 'The version check exited with an error.' }
 } catch {
     Stop-WithError "Rook was copied to $targetApp, but the check did not run. $($_.Exception.Message)"

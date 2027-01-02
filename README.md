@@ -18,13 +18,14 @@ Start on the [download page](https://rook-site-six.vercel.app/download.html) for
 
 1. **Install Node.js 20 or newer.** Check with `node --version`. Get the LTS version from [nodejs.org](https://nodejs.org/).
 2. **Run the installer.**
-   - **Windows:** run `site/downloads/rook-0.1.0-windows-setup.exe` and approve the admin prompt. Pick the folder (default `C:\Program Files\Rook`). Keep **Ollama** ticked, tick the models you want, then finish.
-   - **macOS / Linux:** unpack `site/downloads/rook-0.1.0-macos-linux.tar.gz` and run `sh install.sh`. Type model numbers at the prompt, or `5` for none.
+   - **Windows:** run `site/downloads/rook-0.1.0-windows-setup.exe` and approve the admin prompt. Pick the folder (default `C:\Program Files\Rook`). Keep **Ollama** ticked, tick the model that fits your computer (low memory, mid range, or high end), or tick none, then finish.
+   - **macOS / Linux:** unpack `site/downloads/rook-0.1.0-macos-linux.tar.gz` and run `sh install.sh`. Type a model number at the prompt, or `4` for none.
    - **Node.js only:** from this folder run `npm install -g .`, then `rook --version`.
 3. **Open a new terminal and start Rook.**
 
    ```bash
-   rook --offline     # local model through Ollama
+   rook --offline     # local model through Ollama (low-memory default)
+   rook --tier high   # local model tier: low, mid, or high
    rook --online      # cloud model (needs ARK_API_KEY)
    ```
 
@@ -32,10 +33,10 @@ Start on the [download page](https://rook-site-six.vercel.app/download.html) for
 
 1. **Install Node.js 20 or newer.** Check with `node --version`. Download the LTS version from [nodejs.org](https://nodejs.org/).
 2. **Install Rook.** Pick one way:
-   - **Windows setup .exe:** run `site/downloads/rook-0.1.0-windows-setup.exe` and approve the admin prompt. Pick the install folder (default `C:\Program Files\Rook`). On the components page, keep Ollama ticked to install Ollama, and tick the local models you want, or tick none. The setup adds the `rook` command to your system PATH and pulls the ticked models with Ollama.
-   - **macOS / Linux archive:** unpack `site/downloads/rook-0.1.0-macos-linux.tar.gz` and run `sh install.sh`. Type model numbers at the prompt, or `5` for none.
+   - **Windows setup .exe:** run `site/downloads/rook-0.1.0-windows-setup.exe` and approve the admin prompt. Pick the install folder (default `C:\Program Files\Rook`). On the components page, keep Ollama ticked to install Ollama, and tick the model for your computer (low memory, mid range, or high end), or tick none. The setup adds the `rook` command to your system PATH and pulls the ticked model with Ollama.
+   - **macOS / Linux archive:** unpack `site/downloads/rook-0.1.0-macos-linux.tar.gz` and run `sh install.sh`. Type a model number at the prompt, or `4` for none.
    - **Node.js way:** from this folder run `npm install -g .`, then check it with `rook --version`. Or run it without installing: `node bin/rook.js --version`.
-3. **Choose models (optional).** Models are not inside the installer. See [model choices](#model-choices). The Windows setup installs Ollama for you and pulls the models you tick. With no models, use online mode or pull one later: `ollama pull qwen3:4b`. See [the model checker](site/download.html#models).
+3. **Choose a model (optional).** Rook has three local model tiers: low memory (`qwen3:4b`), mid range (`qwen3:8b`), and high end (`qwen3-coder:30b`) for complex tasks. See [model choices](#model-choices). Models are not inside the installer. The Windows setup installs Ollama for you and pulls the model you tick. With no model, use online mode or pull one later: `ollama pull qwen3:4b`. See [the model checker](site/download.html#models).
    - **Offline:** Install [Ollama](https://ollama.com/download), then run `ollama pull qwen3:4b` (or pick a model in the installer).
    - **Online:** Get a BytePlus ModelArk key and set `ARK_API_KEY` in your environment. See [Online setup](#online-setup-byteplus-modelark).
 4. **Open your project folder.** Rook works only inside the folder where you start it.
@@ -63,17 +64,17 @@ Start on the [download page](https://rook-site-six.vercel.app/download.html) for
    If you leave out `--offline` and `--online`, Rook uses online when an online key is set. Without a key, it uses offline mode.
 7. **Describe the task in plain words.** For example: `find the failing test and fix it`. Rook shows a short plan and each tool call.
 8. **Review each change.** Rook asks before it writes a file or runs a command. Type `y` to allow the action. Any other answer denies it.
-9. **Manage the session.** Type `/help` for commands, `/status` to see the active model, `/mode online` or `/mode offline` to switch, `/model <name>` to change the model, `/clear` to start a new task, and `/exit` to leave.
+9. **Manage the session.** Type `/help` for commands, `/status` to see the active model, `/mode online` or `/mode offline` to switch, `/model <name>` to change the model, `/tier low|mid|high` to switch the local model tier, `/clear` to start a new task, and `/exit` to leave.
 
 ## Installers
 
 | File | Platform | What it does |
 | --- | --- | --- |
-| `site/downloads/rook-0.1.0-windows-setup.exe` | Windows 10/11 | Setup `.exe`. Asks for the install folder (default `C:\Program Files\Rook`), copies Rook there, adds a `rook.cmd` launcher to the system PATH, adds Start Menu shortcuts, checks the install, can download and install Ollama from ollama.com (or reuse a local `OllamaSetup.exe`), and pulls the models you tick (optional). Adds an uninstaller. Needs admin rights. |
-| `site/downloads/rook-0.1.0-windows.zip` | Windows 10/11 | Portable fallback `.zip`. Contains `install.ps1`, `install-windows.cmd`, `bin/rook.cmd`, and the app. Run `install-windows.cmd` as Administrator, run `install.ps1 -UserScope` with no admin rights, or run `bin/rook.cmd` without installing. |
+| `site/downloads/rook-0.1.0-windows-setup.exe` | Windows 10/11 | Setup `.exe` with the Rook icon. Asks for the install folder (default `C:\Program Files\Rook`), copies Rook there, adds a `rook.cmd` launcher to the system PATH, adds Start Menu shortcuts with the Rook icon, checks the install, can download and install Ollama from ollama.com (or reuse a local `OllamaSetup.exe`), and pulls the model tier you tick (optional). Adds an uninstaller. Needs admin rights. |
+| `site/downloads/rook-0.1.0-windows.zip` | Windows 10/11 | Portable fallback `.zip`. Contains `install.ps1`, `install-windows.cmd`, `bin/rook.cmd`, the app, and the Rook icon. Double-click `install-windows.cmd` to install for your user only, or run it as Administrator for all users. It searches for `node`, `npm`, or `npx` in PATH, common folders, and the registry before it asks you to download Node.js. Or run `bin\rook.cmd` without installing. |
 | `site/downloads/rook-0.1.0-macos-linux.tar.gz` | macOS / Linux | Contains `install.sh`. Copies Rook to `~/.local/share/rook`, creates `~/.local/bin/rook`, adds `~/.local/bin` to your shell profile if needed, asks which models to pull (optional), and checks the install. No admin rights needed. |
 
-All installers need Node.js 20 or newer already installed. They do not download Node.js or npm packages. The Windows setup and the machine-wide PowerShell install need admin rights for `C:\Program Files\Rook` and the system PATH; the macOS/Linux installer and the PowerShell `-UserScope` install need no admin rights. Models are optional; the Windows installers can install Ollama and pull them, or you can use online mode. To remove an installed copy on any system, run `rook uninstall`.
+All installers need Node.js 20 or newer already installed. The Windows installers and the macOS/Linux installer search for `node` (and `npm` or `npx` on Windows) in PATH, common install folders, version managers, and the registry before they ask you to install Node.js. They do not download Node.js or npm packages. The Windows setup and the machine-wide PowerShell install need admin rights for `C:\Program Files\Rook` and the system PATH; the macOS/Linux installer and the PowerShell `-UserScope` install need no admin rights. Models are optional: the installers offer three tiers (low memory, mid range, and high end for complex tasks), and the Windows installers can install Ollama and pull the model you pick. You can also use online mode. To remove an installed copy on any system, run `rook uninstall`.
 
 ### Windows setup .exe
 
@@ -82,7 +83,7 @@ All installers need Node.js 20 or newer already installed. They do not download 
 3. **Components page.**
    - **Rook agent (required):** the app files and the `rook` command.
    - **Ollama (recommended for local models):** the setup installs Ollama without a window and starts it. If Ollama is already installed, the setup skips this step. If `OllamaSetup.exe` is next to the setup `.exe` or in `%TEMP%`, the setup uses that file and skips the download.
-   - **Models:** tick one or more, or tick none. Each model downloads with Ollama during setup.
+   - **Models:** tick one of the three local model tiers, or tick none. They start unticked. The model downloads with Ollama during setup.
 4. **Install page.** The setup copies the files, adds `<install folder>\bin` to the system PATH, adds Start Menu shortcuts (**Rook** and **Uninstall Rook**), checks `rook --version`, installs Ollama, and pulls the ticked models.
 5. **Finish.** Open a new terminal to load the new PATH.
 
@@ -90,6 +91,7 @@ What the setup writes:
 
 - App files: `<install folder>\app`
 - Command: `<install folder>\bin\rook.cmd`
+- Icon: `<install folder>\rook.ico` (used by the setup `.exe`, Start Menu shortcuts, and Apps & features)
 - Start Menu: `Rook\Rook.lnk` and `Rook\Uninstall Rook.lnk`
 - Uninstaller: `<install folder>\uninstall.exe`
 - Registry: `HKLM\Software\Rook` and an entry in Apps & features
@@ -107,12 +109,13 @@ Use this when you cannot run the setup `.exe`. It does the same install from thi
 powershell -NoProfile -ExecutionPolicy Bypass -File .\site\installer\windows\install.ps1
 ```
 
-- Needs admin rights. It writes to `C:\Program Files\Rook` and to the system PATH.
+- Needs admin rights for all users. Without admin rights, or when you double-click `install-windows.cmd`, it installs for your user only in `%LOCALAPPDATA%\Programs\Rook`.
+- Searches for `node`, `npm`, or `npx` in PATH, common install folders, nvm, Volta, Scoop, Chocolatey, and the registry before it asks you to install Node.js. The `rook.cmd` launcher uses the same search.
 - Asks for the install folder. The default is `C:\Program Files\Rook`.
 - Installs Ollama from ollama.com when Ollama is missing, and starts it. If Ollama is already installed, it skips this step. If `OllamaSetup.exe` is next to `install.ps1` or in `%TEMP%`, it uses that file instead of downloading.
-- Adds `<install folder>\bin` to the system PATH, adds Start Menu shortcuts (**Rook** and **Uninstall Rook**), writes `HKLM\Software\Rook`, and adds a Rook entry in Apps & features.
+- Adds `<install folder>\bin` to the system PATH, adds Start Menu shortcuts (**Rook** and **Uninstall Rook**) with the Rook icon, copies `rook.ico`, writes `HKLM\Software\Rook`, and adds a Rook entry in Apps & features.
 - Writes `<install folder>\uninstall.ps1` and `uninstall.cmd`. Run `rook uninstall`, run `uninstall.cmd` as Administrator, or use Apps & features to remove Rook. It puts the system PATH back as it was and removes the shortcuts.
-- Asks which models to pull. If Ollama is missing or a download fails, it writes `<install folder>\pull-models.cmd`.
+- Asks which model tier to pull: 1 (low memory), 2 (mid range), 3 (high end, complex tasks), or 4 (none). If Ollama is missing or a download fails, it writes `<install folder>\pull-models.cmd`.
 
 Set variables to skip a prompt:
 
@@ -126,7 +129,7 @@ Or set `$env:ROOK_USER_SCOPE = "1"` before you run the script.
 
 ```powershell
 $env:ROOK_INSTALL_DIR = "D:\Apps\Rook"   # skip the folder prompt
-$env:ROOK_MODELS = "qwen3:4b,qwen3:8b"   # skip the model prompt (use "none" for no models)
+$env:ROOK_MODELS = "qwen3:8b"            # skip the model prompt (use "none" for no models)
 $env:ROOK_SKIP_OLLAMA = "1"              # skip the Ollama install
 ```
 
@@ -138,10 +141,10 @@ cd rook-0.1.0
 sh install.sh
 ```
 
-You can skip the model prompt with an environment variable:
+The model prompt offers four choices: 1 (low memory, `qwen3:4b`), 2 (mid range, `qwen3:8b`), 3 (high end, `qwen3-coder:30b`), or 4 (none). You can skip the prompt with an environment variable:
 
 ```bash
-ROOK_MODELS="qwen3:4b,qwen3:8b" sh install.sh
+ROOK_MODELS="qwen3:8b" sh install.sh
 ROOK_MODELS=none sh install.sh
 ```
 
@@ -157,14 +160,15 @@ rook uninstall --yes --purge   # also remove ~/.rook (your config)
 
 ### Model choices
 
-| Model | Size | Good for |
-| --- | --- | --- |
-| `qwen3:4b` | 2.6 GB | Default. Good all-round local model. |
-| `llama3.2:3b` | 2.0 GB | Small and fast. Low-memory laptops. |
-| `qwen2.5-coder:7b` | 4.7 GB | Code reading and edits. |
-| `qwen3:8b` | 5.2 GB | Harder tasks. Needs more RAM. |
+| Tier | Model | Size | Needs | Good for |
+| --- | --- | --- | --- | --- |
+| Low memory | `qwen3:4b` | 2.6 GB | 8 GB RAM | Default. Small and fast for short tasks and small edits. |
+| Mid range | `qwen3:8b` | 5.2 GB | 16 GB RAM | Better reasoning for multi-file changes and longer tasks. |
+| High end | `qwen3-coder:30b` | 19 GB | 32 GB RAM or 24 GB VRAM | Complex tasks: bigger codebases and long multi-step work. |
 
 The first model you pick becomes the default offline model when no config exists yet. If Ollama is missing, the installer writes `pull-models.cmd` (Windows) or `pull-models.sh` (macOS/Linux).
+
+To use a tier from the terminal, run `rook --tier low`, `rook --tier mid`, or `rook --tier high`. Run `rook tiers` to see all three. Inside a session, use `/tier low|mid|high`. Set `ROOK_TIER=mid` to make it the default for your shell. `--model <name>` still wins for one run.
 
 ### Node.js way
 
@@ -197,7 +201,7 @@ The build writes three downloads and the winget manifests:
 
 - `site/downloads/rook-0.1.0-windows-setup.exe` — NSIS 3 setup. Install NSIS or set `MAKENSIS=/path/to/makensis` (and `NSISDIR` if needed). On Debian or Ubuntu, `sh scripts/install-nsis.sh` gets the pinned NSIS 3.13 without root access.
 - `site/downloads/rook-0.1.0-macos-linux.tar.gz` — Unix installer archive.
-- `site/downloads/rook-0.1.0-windows.zip` — portable Windows fallback (`install.ps1`, `install-windows.cmd`, `bin/rook.cmd`, app).
+- `site/downloads/rook-0.1.0-windows.zip` — portable Windows fallback (`install.ps1`, `install-windows.cmd`, `bin/rook.cmd`, app, `brand/rook.ico`).
 - `packaging/winget/manifests/r/Rook/Rook/0.1.0/` — winget manifests with the setup `.exe` SHA256.
 
 The archives, zip, and manifests are written by `scripts/build-installers.mjs` with no third-party packages. The Unix installer and `rook uninstall` are tested with clean installs. The Windows `.exe` build is checked by NSIS and by CI, but the `.exe` needs a Windows machine to run.
@@ -212,6 +216,7 @@ Rook has a complete identity in [`brand/`](brand/).
 | [`brand/BRAND.md`](brand/BRAND.md) | Brand guide: story, logo rules, palette, contrast checks, type, messaging. |
 | [`brand/TONE-OF-VOICE.md`](brand/TONE-OF-VOICE.md) | Tone of voice, journey examples, say/don't table, and copy bank. |
 | [`brand/logo-mark.svg`](brand/logo-mark.svg) | Rook mark and app icon. |
+| [`brand/rook.ico`](brand/rook.ico) | Windows icon for the setup `.exe`, Start Menu shortcuts, and Apps & features. |
 | [`brand/logo-lockup-on-dark.svg`](brand/logo-lockup-on-dark.svg) | Primary logo with tagline for dark backgrounds. |
 | [`brand/logo-lockup-on-light.svg`](brand/logo-lockup-on-light.svg) | Primary logo with tagline for light backgrounds. |
 | [`brand/banner.svg`](brand/banner.svg) | 1200 × 630 hero image for README and social preview. |
@@ -223,7 +228,7 @@ Rook has a complete identity in [`brand/`](brand/).
 ## Requirements
 
 - Node.js 20 or newer (`node --version`).
-- For offline mode: [Ollama](https://ollama.com/download) or another local OpenAI-compatible server.
+- For offline mode: [Ollama](https://ollama.com/download) or another local OpenAI-compatible server, plus enough RAM for your model tier (8 GB low, 16 GB mid, 32 GB high).
 - For online mode: an API key for the default BytePlus ModelArk profile, or another OpenAI-compatible provider.
 
 Rook has no runtime npm dependencies. If you have the folder, you can run it offline.
@@ -231,16 +236,21 @@ Rook has no runtime npm dependencies. If you have the folder, you can run it off
 ## Offline setup
 
 1. Install Ollama from <https://ollama.com/download>. The Windows setup can do this for you.
-2. Pull a local model:
+2. Pull a local model. Pick the tier that fits your computer:
 
    ```bash
-   ollama pull qwen3:4b
+   ollama pull qwen3:4b         # low memory (default)
+   ollama pull qwen3:8b         # mid range
+   ollama pull qwen3-coder:30b  # high end, complex tasks
    ```
+
+   Run `rook tiers` to compare the three tiers.
 
 3. Start Rook in offline mode from the folder you want it to work in:
 
    ```bash
    rook --offline
+   rook --tier high
    ```
 
    Or run one task and exit:
@@ -259,10 +269,10 @@ Rook uses `http://127.0.0.1:11434/v1` with model `qwen3:4b` by default. After th
 
 **Use another local server.** Edit `~/.rook/config.json` and set `profiles.local.baseUrl` and `profiles.local.model`. Any server with an OpenAI-compatible `/chat/completions` and `/models` route works. For example, llama.cpp server, LM Studio, or vLLM. `rook doctor` reports if `/models` is missing, but chat can still work if the server supports `/chat/completions`.
 
-**Smaller or larger local models.** Choose a model that fits your RAM and follows JSON instructions. For a low-memory laptop, try a smaller Qwen or Llama instruct model. For harder tasks, use a larger model.
+**Smaller or larger local models.** Pick the tier that fits your RAM: `rook --tier low` (8 GB), `rook --tier mid` (16 GB), or `rook --tier high` (32 GB RAM or 24 GB VRAM, for complex tasks). Run `rook tiers` to see all three, or pass any other model with `--offline --model`.
 
 ```bash
-rook --offline --model qwen3:8b "refactor the logging helper"
+rook --tier high "refactor the logging helper"
 ```
 
 ## Online setup (BytePlus ModelArk)
@@ -335,6 +345,7 @@ Or override it for one run with environment variables:
 | `ROOK_MODEL` | Model name |
 | `ROOK_BASE_URL` | OpenAI-compatible base URL |
 | `ROOK_MODE` | `offline`, `online`, or `auto` |
+| `ROOK_TIER` | Local model tier: `low`, `mid`, or `high` |
 | `ROOK_HOME` | Config folder (default: `~/.rook`) |
 
 `rook config` never prints key values. It only says whether a key is set.
@@ -351,6 +362,7 @@ rook "find the failing test and fix it"
 # Force a mode or model
 rook --offline "explain this codebase"
 rook --online "write tests for src/api.js"
+rook --tier mid "review README.md"
 rook --offline --model qwen3:8b "review README.md"
 
 # Approve writes and commands automatically (for scripts and sandboxes)
@@ -368,6 +380,7 @@ When you start `rook` with no task, it opens a session in the current folder.
 | `/help` | Show session commands |
 | `/status` | Show mode, profile, model, endpoint, workspace, and approvals |
 | `/model [name]` | Show or change the model for this session |
+| `/tier [low\|mid\|high]` | Show or switch the local model tier |
 | `/mode offline\|online` | Switch the model profile |
 | `/clear` | Clear the conversation |
 | `/doctor` | Check the active endpoint and model |
@@ -383,6 +396,7 @@ Any other text is sent to Rook as a task. Use the up and down arrow keys for inp
 | `--offline` | Use the local profile |
 | `--online` | Use the online profile |
 | `-m`, `--model <name>` | Use another model for this run |
+| `--tier <low\|mid\|high>` | Use a local model tier: low memory, mid range, or high end |
 | `--base-url <url>` | Use another OpenAI-compatible base URL |
 | `--max-steps <n>` | Limit model steps per task (1–200, default 16) |
 | `-y`, `--yes` | Approve file writes and commands without asking |
@@ -400,6 +414,7 @@ Any other text is sent to Rook as a task. Use the up and down arrow keys for inp
 | `rook "task"` | One task, then exit |
 | `rook doctor` | Check Node.js, workspace access, config, key, endpoint, and model |
 | `rook models` | List the models on the active endpoint and mark the current one |
+| `rook tiers` | List the three local model tiers, their sizes, and RAM needs |
 | `rook config` | Show the config file and both profiles |
 | `rook uninstall` | Remove an installed copy of Rook. Asks first; add `--yes` for scripts, `--purge` to remove the config too |
 | `rook help` | Show CLI help |
@@ -461,23 +476,25 @@ The first run creates `~/.rook/config.json` (or `ROOK_HOME/config.json` if `ROOK
 - `approvals`: set `false` to run writes and commands without asking. The `--yes` flag does the same for one run.
 - `apiKey` in a profile is optional and only for local single-user machines. Prefer `apiKeyEnv`.
 
+Local model tiers are built in: low (`qwen3:4b`, 8 GB RAM), mid (`qwen3:8b`, 16 GB RAM), and high (`qwen3-coder:30b`, 32 GB RAM or 24 GB VRAM, for complex tasks). Use `--tier` or `ROOK_TIER` to pick one for a run. They do not change the config file.
+
 ## Troubleshooting
 
 | Problem | What to do |
 | --- | --- |
 | `rook` is not recognized after setup | Open a new terminal. The setup adds the `bin` folder to PATH, and new terminals load it. |
-| `Rook needs Node.js 20 or newer` | Install the LTS version from [nodejs.org](https://nodejs.org/), open a new terminal, then run the installer again. |
-| `rook doctor --offline` cannot reach the model | Check that Ollama is running (`ollama list`), and that the model is pulled (`ollama pull qwen3:4b`). |
+| `Rook needs Node.js 20 or newer` | The installer checks PATH, common folders, `npm`/`npx`, version managers, and the registry first. If Node.js is still missing, install the LTS version from [nodejs.org](https://nodejs.org/), open a new terminal, then run the installer again. |
+| `rook doctor --offline` cannot reach the model | Check that Ollama is running (`ollama list`), and that the model is pulled (`ollama pull qwen3:4b`). If you picked another tier, pull that model instead; `rook tiers` shows the tags. |
 | Model download failed during setup | Install Ollama from [ollama.com/download](https://ollama.com/download), open a new terminal, then run `pull-models.cmd` in the install folder (Windows) or `pull-models.sh` on macOS/Linux. |
 | Ollama install failed during Windows setup | Check your internet connection. Run the setup again, or install Ollama by hand from [ollama.com/download](https://ollama.com/download). |
 | `rook doctor --online` says the key is missing | Set `ARK_API_KEY` as shown in [Online setup](#online-setup-byteplus-modelark), then open a new terminal. |
 | `rook uninstall` says Rook is not installed | Run it from the installed `rook` command. It does not remove a repo or an unpacked bundle. |
 | Windows shows a SmartScreen or unknown publisher warning for the setup `.exe` | The setup `.exe` is unsigned unless you sign it. See [Code signing](#code-signing-optional). |
 | The Windows setup cannot download Ollama | Download `OllamaSetup.exe` from [ollama.com/download](https://ollama.com/download), put it next to the setup `.exe`, then run the setup again. |
-| The model returns bad JSON | Small local models can struggle. Try again, switch to a larger model with `/model`, or use online mode. |
+| The model returns bad JSON | Small local models can struggle. Try again, switch to a larger tier with `/tier mid` or `/tier high` (or `/model`), or use online mode. |
 | A write or command was denied | Rook asks before each change. Run the task again and answer `y`, or use `--yes` on purpose. |
 | Windows setup asks for admin | That is expected: the default folder `C:\Program Files\Rook` and the system PATH need it. |
-| Want to change the model Rook uses | Use `/model <name>` in a session, `--model <name>` for one run, or edit `~/.rook/config.json`. |
+| Want to change the model Rook uses | Use `/tier low\|mid\|high` in a session, `--tier low\|mid\|high` for one run, `/model <name>`, or edit `~/.rook/config.json`. |
 
 ## Security and privacy
 
@@ -495,7 +512,7 @@ The first run creates `~/.rook/config.json` (or `ROOK_HOME/config.json` if `ROOK
 - The model must return valid JSON actions. Small local models can struggle; Rook retries twice, then stops with a clear message.
 - Long sessions are not summarized. Use `/clear` if a local model runs out of context.
 - Terminal color is truecolor for brand accents. Main output stays in your terminal's default text color. Set `NO_COLOR=1` or pass `--no-color` to turn color off.
-- A local model must be installed and pulled separately. The setup installers can install Ollama and pull optional models, but `rook` itself does not download models.
+- A local model must be installed and pulled separately. The setup installers can install Ollama and pull one model tier, but `rook` itself does not download models. The high-end tier (`qwen3-coder:30b`) needs 32 GB RAM or 24 GB VRAM.
 - Online usage may cost money under your provider's terms. The default BytePlus model ID can change; verify it in the ModelArk catalog.
 
 ## Development
@@ -552,7 +569,9 @@ test/                                 Protocol, tool, agent, CLI, installer, and
 brand/                                Logos, banner, brand guide, tone of voice, brand board
 site/                                 Installer website: download page, styles, assets, installer sources, downloads
 site/installer/windows/rook-setup.nsi NSIS 3 script for the Windows setup .exe
-site/installer/windows/install.ps1    PowerShell fallback installer (admin, folder prompt, Ollama)
+site/installer/windows/install.ps1    PowerShell fallback installer (folder prompt, node search, Ollama, icon)
+site/installer/windows/install-windows.cmd  Zip launcher that finds node, npm, or npx first
+site/installer/windows/rook.cmd       Installed launcher that finds node before it runs the app
 site/installer/unix/install.sh        macOS / Linux installer
 scripts/build-installers.mjs          Build script for the .exe, archives, zip, winget manifests, and signing
 scripts/install-nsis.sh               Install pinned NSIS 3.13 for local builds and CI

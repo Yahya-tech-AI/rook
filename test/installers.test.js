@@ -16,6 +16,9 @@ const ARCHIVE = path.join(DOWNLOADS, `rook-${VERSION}-macos-linux.tar.gz`);
 const ZIP = path.join(DOWNLOADS, `rook-${VERSION}-windows.zip`);
 const NSI = path.join(ROOT, 'site', 'installer', 'windows', 'rook-setup.nsi');
 const PS1 = path.join(ROOT, 'site', 'installer', 'windows', 'install.ps1');
+const CMD = path.join(ROOT, 'site', 'installer', 'windows', 'install-windows.cmd');
+const ROOK_CMD = path.join(ROOT, 'site', 'installer', 'windows', 'rook.cmd');
+const ICO = path.join(ROOT, 'brand', 'rook.ico');
 const SH = path.join(ROOT, 'site', 'installer', 'unix', 'install.sh');
 const BUILD = path.join(ROOT, 'scripts', 'build-installers.mjs');
 const WINGET = path.join(ROOT, 'packaging', 'winget', 'manifests', 'r', 'Rook', 'Rook', VERSION);
@@ -107,7 +110,7 @@ function sha256(file) {
 }
 
 test('installer sources are ASCII', () => {
-  for (const file of [NSI, PS1, SH, path.join(ROOT, 'site', 'installer', 'windows', 'install-windows.cmd')]) {
+  for (const file of [NSI, PS1, SH, CMD, ROOK_CMD]) {
     const text = fs.readFileSync(file, 'utf8');
     assert.ok(!/[^\x00-\x7F]/.test(text), `${path.relative(ROOT, file)} has non-ASCII characters`);
   }
@@ -137,11 +140,107 @@ test('Windows zip has the PowerShell installer, launcher, and app files', () => 
   const entries = parseZip(ZIP);
   const byName = new Map(entries.map((entry) => [entry.name, entry]));
   const bundle = `rook-${VERSION}`;
-  for (const rel of ['INSTALL.txt', 'install.ps1', 'install-windows.cmd', 'bin/rook.cmd', 'app/bin/rook.js', 'app/src/cli.js', 'app/src/uninstall.js', 'app/package.json']) {
+  for (const rel of ['INSTALL.txt', 'install.ps1', 'install-windows.cmd', 'bin/rook.cmd', 'app/bin/rook.js', 'app/src/cli.js', 'app/src/uninstall.js', 'app/package.json', 'app/brand/rook.ico']) {
     assert.ok(byName.has(`${bundle}/${rel}`), `zip is missing ${rel}`);
   }
   const launcher = byName.get(`${bundle}/bin/rook.cmd`).data.toString('utf8');
-  assert.match(launcher, /node "%~dp0\.\.\\app\\bin\\rook\.js" %\*/);
+  assert.match(launcher, /node\.exe/);
+  assert.match(launcher, /"%ROOK_NODE%" "%~dp0\.\.\\app\\bin\\rook\.js" %\*/);
+  assert.match(byName.get(`${bundle}/app/src/config.js`).data.toString('utf8'), /qwen3-coder:30b/);
+});
+
+test('zip .cmd installers find node, npm, or npx before asking to download Node.js', () => {
+  const entries = parseZip(ZIP);
+  const byName = new Map(entries.map((entry) => [entry.name, entry]));
+  const bundle = `rook-${VERSION}`;
+  const installer = byName.get(`${bundle}/install-windows.cmd`).data.toString('utf8');
+  const launcher = byName.get(`${bundle}/bin/rook.cmd`).data.toString('utf8');
+  for (const text of [installer, launcher]) {
+    assert.match(text, /node\.exe/);
+    assert.match(text, /npm/);
+    assert.match(text, /npx/);
+    assert.match(text, /%ProgramFiles%\\nodejs\\node\.exe/);
+    assert.match(text, /%LOCALAPPDATA%\\Programs\\nodejs\\node\.exe/);
+    assert.match(text, /NVM_SYMLINK/);
+    assert.match(text, /NVM_HOME/);
+    assert.match(text, /Volta/);
+    assert.match(text, /scoop/);
+    assert.doesNotMatch(text.replace(/\r\n/g, ''), /\n/, 'zip .cmd file has a bare LF line ending');
+  }
+  assert.match(installer, /nodejs\.org/);
+  assert.match(installer, /ROOK_NO_BROWSER/);
+  assert.match(installer, /%ROOK_NODE_EXE%/);
+  assert.match(installer, /-File "%~dp0install\.ps1" %\*/);
+  assert.match(installer, /where powershell/);
+  assert.match(installer, /pwsh/);
+  assert.match(installer, /FindNode/);
+});
+
+test('Windows setup .exe uses the Rook icon and searches for Node.js first', () => {
+  const nsi = fs.readFileSync(NSI, 'utf8');
+  const ico = fs.readFileSync(ICO);
+  assert.equal(ico.readUInt16LE(0), 0);
+  assert.equal(ico.readUInt16LE(2), 1);
+  assert.ok(ico.readUInt16LE(4) >= 4, 'the Rook icon should contain several sizes');
+  assert.equal(ico[6], 16);
+  assert.equal(ico[7], 16);
+  assert.equal(ico.readUInt16LE(10), 1);
+  assert.equal(ico.readUInt16LE(12), 32);
+  assert.ok(ico.length > 100 * 1024);
+  assert.match(nsi, /!define MUI_ICON "\$\{ROOT\}\\brand\\rook\.ico"/);
+  assert.match(nsi, /!define MUI_UNICON "\$\{ROOT\}\\brand\\rook\.ico"/);
+  assert.match(nsi, /File \/oname=rook\.ico "\$\{ROOT\}\\brand\\rook\.ico"/);
+  assert.match(nsi, /"DisplayIcon" "\$INSTDIR\\rook\.ico"/);
+  assert.match(nsi, /"\$INSTDIR\\rook\.ico" 0 SW_SHOWNORMAL/);
+  assert.match(nsi, /Function FindNode/);
+  assert.match(nsi, /ROOK_NODE_EXE/);
+  assert.match(nsi, /node, npm, and npx/);
+  assert.match(nsi, /App Paths\\node\.exe/);
+  assert.match(nsi, /NVM_SYMLINK/);
+  assert.match(nsi, /%ProgramFiles%|\$PROGRAMFILES64\\nodejs\\node\.exe/);
+  const exe = fs.readFileSync(EXE);
+  const dib16 = Buffer.from([0x28, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x01, 0x00, 0x20, 0x00]);
+  assert.ok(exe.includes(dib16), 'the setup .exe should embed the Rook icon resource');
+});
+
+test('installers and download page offer the three model tiers', () => {
+  const nsi = fs.readFileSync(NSI, 'utf8');
+  const ps1 = fs.readFileSync(PS1, 'utf8');
+  const sh = fs.readFileSync(SH, 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'site', 'download.html'), 'utf8');
+  for (const model of ['qwen3:4b', 'qwen3:8b', 'qwen3-coder:30b']) {
+    assert.ok(nsi.includes(model), `NSIS setup is missing ${model}`);
+    assert.ok(ps1.includes(model), `PowerShell installer is missing ${model}`);
+    assert.ok(sh.includes(model), `Unix installer is missing ${model}`);
+    assert.ok(html.includes(`data-model="${model}"`), `download page is missing ${model}`);
+  }
+  for (const old of ['llama3.2:3b', 'qwen2.5-coder:7b']) {
+    assert.ok(!nsi.includes(old), `NSIS setup still lists ${old}`);
+    assert.ok(!ps1.includes(old), `PowerShell installer still lists ${old}`);
+    assert.ok(!sh.includes(old), `Unix installer still lists ${old}`);
+    assert.ok(!html.includes(old), `download page still lists ${old}`);
+  }
+  assert.match(nsi, /Section \/o "Model: qwen3:4b/);
+  assert.match(nsi, /Section \/o "Model: qwen3:8b/);
+  assert.match(nsi, /Section \/o "Model: qwen3-coder:30b/);
+  assert.match(ps1, /4\) none/);
+  assert.match(sh, /4\) none/);
+  assert.match(html, /Low memory/);
+  assert.match(html, /Mid range/);
+  assert.match(html, /High end/);
+});
+
+test('download page links all three downloads and keeps the uninstall notes', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'site', 'download.html'), 'utf8');
+  for (const file of ['rook-0.1.0-windows-setup.exe', 'rook-0.1.0-windows.zip', 'rook-0.1.0-macos-linux.tar.gz']) {
+    assert.ok(html.includes(`downloads/${file}`), `download page is missing the link to ${file}`);
+    assert.ok(fs.existsSync(path.join(DOWNLOADS, file)), `download file is missing: ${file}`);
+  }
+  assert.match(html, /rook uninstall/);
+  assert.match(html, /--purge/);
+  assert.match(html, /install-windows\.cmd/);
+  assert.match(html, /uninstall\.exe/);
+  assert.match(html, /rook --tier/);
 });
 
 test('winget manifests match the setup .exe', () => {
@@ -184,6 +283,7 @@ test('Windows installers add Start Menu shortcuts and remove them on uninstall',
   const ps1 = fs.readFileSync(PS1, 'utf8');
   assert.match(nsi, /CreateShortCut "\$SMPROGRAMS\\Rook\\Rook\.lnk"/);
   assert.match(nsi, /CreateShortCut "\$SMPROGRAMS\\Rook\\Uninstall Rook\.lnk"/);
+  assert.match(nsi, /CreateShortCut "\$SMPROGRAMS\\Rook\\Rook\.lnk"[^\n]*"\$INSTDIR\\rook\.ico" 0 SW_SHOWNORMAL/);
   assert.match(nsi, /Section "Uninstall"[\s\S]*RMDir \/r "\$SMPROGRAMS\\Rook"/);
   assert.match(nsi, /\$EXEDIR\\OllamaSetup\.exe/);
   assert.match(ps1, /New-RookShortcut/);
@@ -200,7 +300,25 @@ test('PowerShell fallback supports a user-scope install without admin rights', (
   assert.match(ps1, /HKCU:\\Software\\Rook/);
   assert.match(ps1, /Join-Path \$env:LOCALAPPDATA 'Programs\\Rook'/);
   assert.match(ps1, /SetEnvironmentVariable\('Path', \$newPath, 'User'\)/);
-  assert.match(ps1, /if \(-not \$useUserScope\) \{/);
+  assert.match(ps1, /if \(-not \$useUserScope -and -not \$isAdmin\) \{/);
+  assert.match(ps1, /No admin rights found\. Installing Rook for your user only\./);
+});
+
+test('PowerShell fallback finds Node.js, npm, or npx before asking to download it', () => {
+  const ps1 = fs.readFileSync(PS1, 'utf8');
+  assert.match(ps1, /function Find-Node/);
+  assert.match(ps1, /ROOK_NODE_EXE/);
+  assert.match(ps1, /Get-Command \$tool/);
+  assert.match(ps1, /'npm\.cmd', 'npm', 'npx\.cmd', 'npx'/);
+  assert.match(ps1, /App Paths\\node\.exe/);
+  assert.match(ps1, /NVM_SYMLINK/);
+  assert.match(ps1, /LOCALAPPDATA 'Programs\\nodejs\\node\.exe'/);
+  assert.match(ps1, /checked node, npm, and npx/);
+  assert.match(ps1, /\$env:Path = "\$nodeDir;\$env:Path"/);
+  assert.match(ps1, /Join-Path \$BundleDir 'bin\\rook\.cmd'/);
+  assert.match(ps1, /IconLocation/);
+  assert.match(ps1, /Join-Path \$installDir 'rook\.ico'/);
+  assert.match(ps1, /New-ItemProperty -Path \$UninstallKey -Name 'DisplayIcon'/);
 });
 
 test('build script pins tools and supports code signing', () => {
@@ -389,6 +507,7 @@ test('PowerShell fallback installs, runs, and uninstalls in user scope on Window
   assert.ok(fs.existsSync(launcher), 'rook.cmd was not created');
   assert.ok(fs.existsSync(path.join(installDir, 'app', 'bin', 'rook.js')), 'app files were not copied');
   assert.ok(fs.existsSync(path.join(installDir, 'uninstall.ps1')), 'uninstall.ps1 was not created');
+  assert.ok(fs.existsSync(path.join(installDir, 'rook.ico')), 'rook.ico was not copied');
   assert.ok(fs.existsSync(path.join(startMenu, 'Rook.lnk')), 'Rook Start Menu shortcut was not created');
   assert.ok(fs.existsSync(path.join(startMenu, 'Uninstall Rook.lnk')), 'Uninstall Start Menu shortcut was not created');
 
